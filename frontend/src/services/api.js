@@ -80,19 +80,24 @@ export async function getCurrentUser() {
 }
 
 /**
- * Check backend service and database health status (Preserved from Phase 1).
+ * Check backend service and database health status.
+ * Never exposes raw Axios/network error strings to the UI.
  */
 export async function getHealthStatus() {
   try {
-    const response = await apiClient.get('/health');
+    const response = await apiClient.get('/health', { timeout: 4000 });
     return {
       success: true,
+      reachable: true,
       data: response.data,
     };
   } catch (error) {
+    // Log technical details for developers only
+    console.warn('Health check request did not complete:', error?.code || error?.message || 'unknown');
     return {
       success: false,
-      error: error.response?.data?.detail || error.message || 'Unable to connect to backend service',
+      reachable: false,
+      message: 'Backend services are currently unavailable. Please try again shortly.',
     };
   }
 }

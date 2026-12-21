@@ -8,7 +8,7 @@
     "build": "vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "node --test test/accessibility.test.js test/voiceRecognition.test.js test/answerConfirmation.test.js test/mathExpression.test.js"
+    "test": "node --test test/accessibility.test.js test/voiceRecognition.test.js test/answerConfirmation.test.js test/mathExpression.test.js test/healthDiagnostics.test.js"
   },
   "dependencies": {
     "axios": "^1.21.0",
