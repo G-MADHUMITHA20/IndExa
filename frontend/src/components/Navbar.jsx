@@ -45,29 +45,31 @@ export default function Navbar() {
         </Link>
 
         {/* Navigation / Authentication State */}
-        <nav aria-label="Primary Navigation" className="flex items-center space-x-3">
+        <nav aria-label="Primary Navigation" className="flex items-center gap-2.5 sm:gap-3">
           {/* Universal Accessibility & Hotkey Buttons */}
           <button
+            type="button"
             onClick={openSettings}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700/60 transition-colors focus-visible:outline-2 focus-visible:outline-indigo-500"
-            aria-label="Open accessibility settings panel"
-            title="Accessibility Settings (Font size, high contrast, text-to-speech)"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700/60 transition-colors focus-visible:outline-2 focus-visible:outline-indigo-500"
+            aria-label="Accessibility Settings"
+            title="Accessibility Settings"
           >
             <Sliders className="w-3.5 h-3.5 text-indigo-400" aria-hidden="true" />
             <span className="hidden md:inline">Accessibility</span>
           </button>
 
           <button
+            type="button"
             onClick={openHelp}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700/60 transition-colors focus-visible:outline-2 focus-visible:outline-indigo-500"
-            aria-label="View keyboard shortcuts"
-            title="Keyboard Shortcuts Cheat Sheet"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700/60 transition-colors focus-visible:outline-2 focus-visible:outline-indigo-500"
+            aria-label="Keyboard Shortcuts"
+            title="Keyboard Shortcuts"
           >
             <Keyboard className="w-3.5 h-3.5 text-cyan-400" aria-hidden="true" />
-            <span className="hidden lg:inline">Shortcuts</span>
+            <span className="hidden lg:inline">Keyboard Shortcuts</span>
           </button>
           {isAuthenticated && user ? (
-            <div className="flex items-center space-x-3">
+            <div className="flex items-center gap-2.5">
               <Link
                 to={dashboardRoute}
                 className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700/60 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500"
@@ -94,7 +96,7 @@ export default function Navbar() {
               </button>
             </div>
           ) : (
-            <div className="flex items-center space-x-2">
+            <div className="flex items-center gap-2.5">
               <Link
                 to="/login"
                 className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700/60 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500"

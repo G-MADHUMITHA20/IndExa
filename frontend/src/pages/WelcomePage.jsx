@@ -1,130 +1,75 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Activity,
-  Database,
-  Server,
-  RefreshCw,
-  Cpu,
   Accessibility,
-  ShieldCheck,
+  Mic,
+  CheckCircle2,
+  ClipboardCheck,
   LogIn,
   UserPlus,
-  Layers,
 } from 'lucide-react';
-import { getHealthStatus } from '../services/api';
-import { deriveDiagnosticsState, DIAGNOSTIC_TONES } from '../services/diagnosticsService';
 
-function getToneClasses(tone) {
-  switch (tone) {
-    case DIAGNOSTIC_TONES.CONNECTED:
-      return {
-        dot: 'bg-emerald-400',
-        badge: 'bg-emerald-500/10 text-emerald-300 border-emerald-500/25',
-      };
-    case DIAGNOSTIC_TONES.UNAVAILABLE:
-      return {
-        dot: 'bg-amber-400',
-        badge: 'bg-amber-500/10 text-amber-300 border-amber-500/25',
-      };
-    case DIAGNOSTIC_TONES.CHECKING:
-    default:
-      return {
-        dot: 'bg-slate-400',
-        badge: 'bg-slate-800/80 text-slate-300 border-slate-700',
-      };
-  }
-}
+const PLATFORM_FEATURES = [
+  {
+    id: 'accessible-experience',
+    title: 'Accessible Examination Experience',
+    description:
+      'Support students with accessible navigation, readable content, and assistive features.',
+    icon: Accessibility,
+    accent: 'text-indigo-400 bg-indigo-500/10 border-indigo-500/20',
+  },
+  {
+    id: 'flexible-answers',
+    title: 'Flexible Answer Methods',
+    description:
+      'Allow students to answer questions using keyboard or voice input.',
+    icon: Mic,
+    accent: 'text-sky-400 bg-sky-500/10 border-sky-500/20',
+  },
+  {
+    id: 'review-confirmation',
+    title: 'Answer Review and Confirmation',
+    description:
+      'Enable students to review their answers and explicitly confirm them before submission.',
+    icon: CheckCircle2,
+    accent: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20',
+  },
+  {
+    id: 'transparent-assessment',
+    title: 'Transparent Assessment Process',
+    description:
+      'Provide teachers with tools to create examinations, review submissions, and record marks and feedback.',
+    icon: ClipboardCheck,
+    accent: 'text-violet-400 bg-violet-500/10 border-violet-500/20',
+  },
+];
 
 export default function WelcomePage() {
-  const [healthResult, setHealthResult] = useState(null);
-  const [isChecking, setIsChecking] = useState(true);
-  const [lastCheckedAt, setLastCheckedAt] = useState(null);
-
-  const inFlightRef = useRef(false);
-  const isMountedRef = useRef(true);
-
-  const fetchHealth = useCallback(async () => {
-    if (inFlightRef.current) return;
-    inFlightRef.current = true;
-    setIsChecking(true);
-
-    try {
-      const result = await getHealthStatus();
-      if (!isMountedRef.current) return;
-      setHealthResult(result);
-      setLastCheckedAt(new Date());
-    } finally {
-      inFlightRef.current = false;
-      if (isMountedRef.current) {
-        setIsChecking(false);
-      }
-    }
-  }, []);
-
-  useEffect(() => {
-    isMountedRef.current = true;
-    fetchHealth();
-    return () => {
-      isMountedRef.current = false;
-    };
-  }, [fetchHealth]);
-
-  const diagnostics = deriveDiagnosticsState({ isChecking, healthResult });
-  const overallStyles = getToneClasses(diagnostics.overallTone);
-
-  const statusItems = [
-    {
-      id: 'service-availability',
-      title: 'Service Availability',
-      icon: Server,
-      ...diagnostics.backendApi,
-    },
-    {
-      id: 'application-service',
-      title: 'Examination Service',
-      icon: Layers,
-      ...diagnostics.fastApiService,
-    },
-    {
-      id: 'data-storage',
-      title: 'Data Storage',
-      icon: Database,
-      ...diagnostics.mongoStorage,
-    },
-    {
-      id: 'platform-status',
-      title: 'Platform Status',
-      icon: Cpu,
-      ...diagnostics.frontendRuntime,
-    },
-  ];
-
   return (
-    <main id="main-content" className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16">
+    <main id="main-content" className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20">
       {/* Hero Section */}
-      <section aria-labelledby="hero-heading" className="text-center max-w-3xl mx-auto mb-16">
-        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-indigo-950/70 border border-indigo-700/50 text-indigo-300 text-xs font-semibold mb-6 shadow-sm">
+      <section aria-labelledby="hero-heading" className="text-center max-w-3xl mx-auto mb-16 sm:mb-20">
+        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-900 border border-slate-800 text-indigo-300 text-xs font-medium mb-6">
           <Accessibility className="w-4 h-4 text-indigo-400" aria-hidden="true" />
-          <span>Inclusive Assessment Technology</span>
+          <span>Inclusive Digital Assessment</span>
         </div>
 
-        <h1 id="hero-heading" className="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-white tracking-tight leading-tight mb-6">
-          IndExa Platform
-          <span className="block text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 via-sky-400 to-cyan-300">
-            Accessible Digital Examinations
-          </span>
+        <h1
+          id="hero-heading"
+          className="text-3xl sm:text-4xl lg:text-5xl font-bold text-white tracking-tight leading-tight mb-5"
+        >
+          Accessible Digital Examinations for Everyone
         </h1>
 
-        <p className="text-base sm:text-lg text-slate-300 leading-relaxed mb-8">
-          A modern digital examination environment engineered from the ground up for universal accessibility,
-          transparent integrity, and seamless assistive technologies.
+        <p className="text-base sm:text-lg text-slate-300 leading-relaxed mb-9 max-w-2xl mx-auto">
+          An inclusive examination platform designed to help students participate in assessments
+          independently through accessible learning experiences and flexible answer methods.
         </p>
 
-        <div className="flex flex-wrap items-center justify-center gap-3.5">
+        <div className="flex flex-wrap items-center justify-center gap-4">
           <Link
             to="/login"
-            className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm transition-colors shadow-lg shadow-indigo-600/25"
+            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm transition-colors shadow-md shadow-indigo-600/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500"
           >
             <LogIn className="w-4 h-4" aria-hidden="true" />
             <span>Sign In</span>
@@ -132,7 +77,7 @@ export default function WelcomePage() {
 
           <Link
             to="/register"
-            className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-sm border border-slate-700 transition-colors hover:text-white"
+            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 font-semibold text-sm border border-slate-700 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500"
           >
             <UserPlus className="w-4 h-4 text-indigo-400" aria-hidden="true" />
             <span>Register as Student</span>
@@ -140,137 +85,39 @@ export default function WelcomePage() {
         </div>
       </section>
 
-      {/* Platform Diagnostics & Health Check */}
-      <section
-        aria-labelledby="diagnostics-heading"
-        className="mb-16 bg-slate-900/80 border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-xl"
-      >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-800/80">
-          <div>
-            <h2 id="diagnostics-heading" className="text-lg sm:text-xl font-bold text-white flex items-center gap-2.5">
-              <Activity className="w-5 h-5 text-indigo-400" aria-hidden="true" />
-              <span>Platform Diagnostics &amp; Health Check</span>
-            </h2>
-            <p className="text-xs sm:text-sm text-slate-400 mt-1">
-              Real-time status across examination services, application availability, and data storage.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3">
-            <div aria-live="polite" className="flex items-center">
-              <span
-                className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold border ${overallStyles.badge}`}
-              >
-                <span className={`w-2 h-2 rounded-full ${overallStyles.dot}`} aria-hidden="true" />
-                <span>{isChecking ? 'Checking Status' : diagnostics.overallLabel}</span>
-              </span>
-            </div>
-
-            <button
-              type="button"
-              onClick={fetchHealth}
-              disabled={isChecking}
-              aria-label="Refresh platform service status"
-              className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium text-xs border border-slate-700 transition-colors disabled:opacity-60 cursor-pointer"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${isChecking ? 'animate-spin' : ''}`} aria-hidden="true" />
-              <span>{isChecking ? 'Checking...' : 'Refresh Status'}</span>
-            </button>
-          </div>
+      {/* Platform Features */}
+      <section aria-labelledby="features-heading">
+        <div className="text-center max-w-2xl mx-auto mb-10">
+          <h2 id="features-heading" className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+            Platform Features
+          </h2>
+          <p className="text-sm text-slate-400 mt-2">
+            Built to support independent student participation and clear faculty evaluation.
+          </p>
         </div>
 
-        {/* Minimal 4-Component Status Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
-          {statusItems.map((item) => {
-            const Icon = item.icon;
-            const toneClasses = getToneClasses(item.tone);
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+          {PLATFORM_FEATURES.map((feature) => {
+            const Icon = feature.icon;
             return (
               <article
-                key={item.id}
-                className="p-4 rounded-xl bg-slate-950/60 border border-slate-800/80 flex flex-col justify-between gap-3"
+                key={feature.id}
+                className="p-6 rounded-2xl bg-slate-900/70 border border-slate-800 hover:border-slate-700 transition-colors"
               >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-slate-300 flex items-center gap-2">
-                    <Icon className="w-4 h-4 text-slate-400 shrink-0" aria-hidden="true" />
-                    <span>{item.title}</span>
-                  </span>
+                <div
+                  className={`w-11 h-11 rounded-xl border flex items-center justify-center mb-4 ${feature.accent}`}
+                >
+                  <Icon className="w-5 h-5" aria-hidden="true" />
                 </div>
-
-                <div className="space-y-1.5">
-                  <span
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-medium border ${toneClasses.badge}`}
-                  >
-                    <span className={`w-1.5 h-1.5 rounded-full ${toneClasses.dot}`} aria-hidden="true" />
-                    <span>{item.label}</span>
-                  </span>
-                  <p className="text-xs text-slate-400 truncate" title={item.detail}>
-                    {item.detail}
-                  </p>
-                </div>
+                <h3 className="text-base sm:text-lg font-semibold text-white mb-2">
+                  {feature.title}
+                </h3>
+                <p className="text-sm text-slate-300 leading-relaxed">
+                  {feature.description}
+                </p>
               </article>
             );
           })}
-        </div>
-
-        {/* Calm Status Notice (shown only when backend or DB is unavailable) */}
-        {diagnostics.noticeMessage && (
-          <div
-            role="status"
-            aria-live="polite"
-            className="mt-5 px-4 py-3 rounded-xl bg-slate-950/70 border border-slate-800 text-slate-300 text-xs sm:text-sm flex items-center justify-between gap-3"
-          >
-            <span>{diagnostics.noticeMessage}</span>
-            {lastCheckedAt && (
-              <span className="text-[11px] text-slate-500 font-mono shrink-0">
-                Checked {lastCheckedAt.toLocaleTimeString()}
-              </span>
-            )}
-          </div>
-        )}
-
-        {!diagnostics.noticeMessage && lastCheckedAt && (
-          <div className="mt-4 text-right text-[11px] text-slate-500 font-mono">
-            Last verified: {lastCheckedAt.toLocaleTimeString()}
-          </div>
-        )}
-      </section>
-
-      {/* Platform Capabilities */}
-      <section aria-labelledby="pillars-heading" className="mb-16">
-        <h2 id="pillars-heading" className="text-2xl font-bold text-white mb-8 text-center">
-          Platform Capabilities
-        </h2>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          <div className="p-6 rounded-2xl bg-slate-900/60 border border-slate-800 hover:border-slate-700 transition-colors">
-            <div className="w-12 h-12 rounded-xl bg-indigo-600/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400 mb-5">
-              <Accessibility className="w-6 h-6" aria-hidden="true" />
-            </div>
-            <h3 className="text-lg font-semibold text-white mb-2">Universal Accessibility</h3>
-            <p className="text-sm text-slate-300 leading-relaxed">
-              Engineered with clear typography, high-contrast display modes, full keyboard navigation, voice input, and assistive audio readback.
-            </p>
-          </div>
-
-          <div className="p-6 rounded-2xl bg-slate-900/60 border border-slate-800 hover:border-slate-700 transition-colors">
-            <div className="w-12 h-12 rounded-xl bg-cyan-600/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400 mb-5">
-              <ShieldCheck className="w-6 h-6" aria-hidden="true" />
-            </div>
-            <h3 className="text-lg font-semibold text-white mb-2">Reliable Assessment Delivery</h3>
-            <p className="text-sm text-slate-300 leading-relaxed">
-              Supports timed examinations, continuous draft saving, mathematical notation, and explicit answer confirmation before final submission.
-            </p>
-          </div>
-
-          <div className="p-6 rounded-2xl bg-slate-900/60 border border-slate-800 hover:border-slate-700 transition-colors">
-            <div className="w-12 h-12 rounded-xl bg-violet-600/10 border border-violet-500/20 flex items-center justify-center text-violet-400 mb-5">
-              <Database className="w-6 h-6" aria-hidden="true" />
-            </div>
-            <h3 className="text-lg font-semibold text-white mb-2">Structured Evaluation</h3>
-            <p className="text-sm text-slate-300 leading-relaxed">
-              Enables faculty to author diverse question formats, review confirmed student responses, and record manual marks and feedback.
-            </p>
-          </div>
         </div>
       </section>
     </main>
