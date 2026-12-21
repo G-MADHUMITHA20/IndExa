@@ -33,6 +33,12 @@ class Settings(BaseSettings):
     TEACHER_SEED_EMAIL: Optional[str] = "teacher@indexa.edu"
     TEACHER_SEED_PASSWORD: Optional[str] = None
 
+    # Local Vosk Speech Recognition configuration (Prompt 6)
+    # Set VOSK_MODEL_PATH to the extracted Vosk model directory outside the repository.
+    VOSK_MODEL_PATH: Optional[str] = None
+    VOSK_SAMPLE_RATE: int = 16000
+    VOSK_LANGUAGE: str = "en-US"
+
     @field_validator("CORS_ORIGINS", mode="before")
     @classmethod
     def assemble_cors_origins(cls, v: Union[str, List[str]]) -> List[str]:

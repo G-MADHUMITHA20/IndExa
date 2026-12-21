@@ -17,6 +17,7 @@ import {
 import { getExam, publishExam, closeExam, deleteExam } from '../services/api';
 import TeacherLayout from '../components/TeacherLayout';
 import StatusBadge from '../components/StatusBadge';
+import MathText from '../components/MathText';
 
 export default function ExamDetailPage() {
   const { examId } = useParams();
@@ -326,9 +327,9 @@ export default function ExamDetailPage() {
                       </span>
                     </div>
 
-                    <p className="text-sm text-slate-200 font-medium whitespace-pre-line">
-                      {q.question_text}
-                    </p>
+                    <div className="text-sm text-slate-200 font-medium">
+                      <MathText text={q.question_text} mode="mixed" />
+                    </div>
 
                     {/* MCQ Options preview */}
                     {q.options && q.options.length > 0 && (

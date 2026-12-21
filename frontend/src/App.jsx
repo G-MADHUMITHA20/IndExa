@@ -14,6 +14,7 @@ import EditExamPage from './pages/EditExamPage';
 import ExamDetailPage from './pages/ExamDetailPage';
 import QuestionManagementPage from './pages/QuestionManagementPage';
 import TeacherProfilePage from './pages/TeacherProfilePage';
+import TeacherSubmissionReviewPage from './pages/TeacherSubmissionReviewPage';
 import UnauthorizedPage from './pages/UnauthorizedPage';
 import ProtectedRoute from './components/ProtectedRoute';
 import { AuthProvider } from './context/AuthContext';
@@ -125,6 +126,14 @@ export default function App() {
               element={
                 <ProtectedRoute allowedRoles={['teacher']}>
                   <TeacherProfilePage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/teacher/submissions/:attemptId"
+              element={
+                <ProtectedRoute allowedRoles={['teacher']}>
+                  <TeacherSubmissionReviewPage />
                 </ProtectedRoute>
               }
             />

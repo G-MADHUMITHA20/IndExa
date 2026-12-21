@@ -47,7 +47,7 @@ class MongoDBManager:
                 await self.db.questions.create_index([("exam_id", 1), ("order", 1)])
                 # Indexes for exam attempts collection
                 await self.db.exam_attempts.create_index([("student_id", 1), ("exam_id", 1)])
-                await self.db.exam_attempts.create_index([("exam_id", 1)])
+                await self.db.exam_attempts.create_index([("exam_id", 1), ("status", 1), ("submitted_at", -1)])
                 await self.db.exam_attempts.create_index("status")
                 # Indexes for student preferences collection
                 await self.db.student_preferences.create_index("student_id", unique=True)

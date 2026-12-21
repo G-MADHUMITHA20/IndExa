@@ -482,24 +482,29 @@ export default function AccessibilitySettingsModal() {
                   </div>
                 </button>
 
-                {/* Voice Input Option (Reserved for Prompt 6) */}
-                <div
-                  className="p-4 rounded-2xl border border-slate-800/60 bg-slate-950/40 opacity-75 text-left flex items-start gap-3"
-                  aria-disabled="true"
+                {/* Voice Input Option (Enabled in Prompt 6) */}
+                <button
+                  type="button"
+                  onClick={() => setLocalInputMethod('voice')}
+                  className={`p-4 rounded-2xl border text-left flex items-start gap-3 transition-all ${
+                    localInputMethod === 'voice'
+                      ? 'bg-indigo-600/20 border-indigo-500 text-white ring-1 ring-indigo-500'
+                      : 'bg-slate-950/60 border-slate-800 text-slate-300'
+                  }`}
                 >
-                  <Mic className="w-5 h-5 text-slate-500 shrink-0 mt-0.5" aria-hidden="true" />
+                  <Mic className="w-5 h-5 text-indigo-400 shrink-0 mt-0.5" aria-hidden="true" />
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="font-bold text-sm text-slate-300">Voice Recognition Input</span>
-                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 font-mono font-bold">
-                        Phase 6
+                      <span className="font-bold text-sm">Voice Recognition Input</span>
+                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-mono font-bold">
+                        Active
                       </span>
                     </div>
-                    <span className="text-xs text-slate-500 mt-1 block">
-                      Spoken answer input and assistive voice transcription will be implemented in the next milestone.
+                    <span className="text-xs text-slate-400 mt-1 block">
+                      Dictate spoken answers into the draft editor using local Vosk or browser speech recognition, with keyboard editing always available.
                     </span>
                   </div>
-                </div>
+                </button>
               </div>
             </div>
           </div>

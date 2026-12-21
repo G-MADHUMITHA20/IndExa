@@ -10,6 +10,8 @@ from app.database.mongodb import db_manager
 from app.api.auth import router as auth_router
 from app.api.exams import router as exams_router
 from app.api.student import router as student_router
+from app.api.voice import router as voice_router
+from app.api.teacher_review import router as teacher_review_router
 
 # Configure logging
 logging.basicConfig(
@@ -58,6 +60,14 @@ app.include_router(exams_router, prefix=f"{settings.API_V1_STR}/exams", tags=["E
 # Student examination and attempt endpoints (Student only)
 app.include_router(student_router, prefix="/student", tags=["Student Examination"])
 app.include_router(student_router, prefix=f"{settings.API_V1_STR}/student", tags=["Student Examination"], include_in_schema=False)
+
+# Student voice recognition endpoints (Prompt 6)
+app.include_router(voice_router, prefix="/student/voice", tags=["Student Voice Recognition"])
+app.include_router(voice_router, prefix=f"{settings.API_V1_STR}/student/voice", tags=["Student Voice Recognition"], include_in_schema=False)
+
+# Teacher submission review endpoints (Prompt 9)
+app.include_router(teacher_review_router, prefix="/teacher/submissions", tags=["Teacher Submission Review"])
+app.include_router(teacher_review_router, prefix=f"{settings.API_V1_STR}/teacher/submissions", tags=["Teacher Submission Review"], include_in_schema=False)
 
 
 @app.get("/", tags=["Root"])

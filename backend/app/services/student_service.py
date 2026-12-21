@@ -1,14 +1,14 @@
 import logging
 import re
 from datetime import datetime, timezone, timedelta
-from typing import Optional, List, Dict, Any
+from typing import Optional, List, Dict, Any, Tuple
 from bson import ObjectId
 from bson.errors import InvalidId
 from fastapi import HTTPException, status
 from motor.motor_asyncio import AsyncIOMotorDatabase
 
 from app.models.exam import ExamStatus
-from app.models.attempt import AttemptStatus, AnswerRecord
+from app.models.attempt import AttemptStatus, ReviewStatus, AnswerRecord
 from app.schemas.attempt import (
     StudentExamCardResponse,
     StudentQuestionResponse,
@@ -84,10 +84,14 @@ async def _enrich_attempt_response(
                 attempt_id=str(attempt["_id"]),
                 question_id=qid,
                 student_id=str(attempt["student_id"]),
+                raw_response=ans.get("raw_response", draft),
                 draft_response=draft,
                 confirmed_response=ans.get("confirmed_response"),
+                input_method=ans.get("input_method", "keyboard"),
                 is_confirmed=ans.get("is_confirmed", False),
+                confirmed_at=ans.get("confirmed_at"),
                 updated_at=ans.get("updated_at", now),
+                revision=int(ans.get("revision", 1)),
             )
 
     return ExamAttemptDetailResponse(
@@ -487,20 +491,16 @@ async def get_attempt_questions(
     return clean_questions
 
 
-async def save_draft_answer(
+async def _validate_attempt_and_question(
     db: AsyncIOMotorDatabase,
     attempt_id: str,
     question_id: str,
     student_id: str,
-    draft_response: str,
-) -> AnswerRecordResponse:
+    require_active: bool = True,
+) -> Tuple[Dict[str, Any], Dict[str, Any], datetime]:
     """
-    Save or autosave draft response for an active attempt.
-    Guarantees:
-    - Never sets is_confirmed to True (reserved for Prompt 7 explicit confirmation).
-    - Preserves separation of draft_response and confirmed_response.
-    - Rejects modifications if attempt is submitted or expired.
-    - Validates deadline against authoritative server clock.
+    Shared validator verifying attempt existence, student ownership, active/unexpired status
+    (when require_active=True), and that question_id belongs to the attempt's exam.
     """
     attempt_oid = parse_object_id(attempt_id, "Attempt")
     attempt = await db.exam_attempts.find_one({"_id": attempt_oid})
@@ -514,36 +514,35 @@ async def save_draft_answer(
     if str(attempt["student_id"]) != str(student_id):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Access denied: You cannot edit answers for another student's attempt.",
+            detail="Access denied: You cannot access or edit another student's attempt.",
         )
 
-    current_status = attempt.get("status", AttemptStatus.IN_PROGRESS.value)
-    if current_status == AttemptStatus.SUBMITTED.value:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Cannot modify answers: Examination attempt has already been submitted.",
-        )
-
-    if current_status == AttemptStatus.EXPIRED.value:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Cannot modify answers: Examination attempt has expired.",
-        )
-
-    # Authoritative server clock deadline validation
     now = datetime.now(timezone.utc)
-    deadline = to_utc(attempt["deadline"])
-    if now > deadline:
-        await db.exam_attempts.update_one(
-            {"_id": attempt["_id"]},
-            {"$set": {"status": AttemptStatus.EXPIRED.value, "updated_at": now}},
-        )
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Cannot modify answers: Examination deadline has passed.",
-        )
+    if require_active:
+        current_status = attempt.get("status", AttemptStatus.IN_PROGRESS.value)
+        if current_status == AttemptStatus.SUBMITTED.value:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Cannot modify answers: Examination attempt has already been submitted.",
+            )
 
-    # Validate that question belongs to this exam
+        if current_status == AttemptStatus.EXPIRED.value:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Cannot modify answers: Examination attempt has expired.",
+            )
+
+        deadline = to_utc(attempt["deadline"])
+        if now > deadline:
+            await db.exam_attempts.update_one(
+                {"_id": attempt["_id"]},
+                {"$set": {"status": AttemptStatus.EXPIRED.value, "updated_at": now}},
+            )
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Cannot modify answers: Examination deadline has passed.",
+            )
+
     q_oid = parse_object_id(question_id, "Question")
     question = await db.questions.find_one({"_id": q_oid, "exam_id": attempt["exam_id"]})
     if not question:
@@ -552,14 +551,99 @@ async def save_draft_answer(
             detail="Question not found in this exam.",
         )
 
+    return attempt, question, now
+
+
+def _to_answer_record_response(
+    attempt: Dict[str, Any],
+    question_id: str,
+    ans: Optional[Dict[str, Any]],
+    fallback_now: datetime,
+) -> AnswerRecordResponse:
+    if not ans:
+        return AnswerRecordResponse(
+            attempt_id=str(attempt["_id"]),
+            question_id=str(question_id),
+            student_id=str(attempt["student_id"]),
+            raw_response="",
+            draft_response="",
+            confirmed_response=None,
+            input_method="keyboard",
+            is_confirmed=False,
+            confirmed_at=None,
+            updated_at=fallback_now,
+            revision=0,
+        )
+    draft = ans.get("draft_response", "")
+    return AnswerRecordResponse(
+        attempt_id=str(attempt["_id"]),
+        question_id=str(question_id),
+        student_id=str(attempt["student_id"]),
+        raw_response=ans.get("raw_response", draft),
+        draft_response=draft,
+        confirmed_response=ans.get("confirmed_response"),
+        input_method=ans.get("input_method", "keyboard"),
+        is_confirmed=bool(ans.get("is_confirmed", False)),
+        confirmed_at=ans.get("confirmed_at"),
+        updated_at=ans.get("updated_at", fallback_now),
+        revision=int(ans.get("revision", 1)),
+    )
+
+
+async def get_answer(
+    db: AsyncIOMotorDatabase,
+    attempt_id: str,
+    question_id: str,
+    student_id: str,
+) -> AnswerRecordResponse:
+    """Retrieve the current draft and confirmation state for a specific question."""
+    attempt, _, now = await _validate_attempt_and_question(
+        db, attempt_id, question_id, student_id, require_active=False
+    )
+    ans = attempt.get("answers", {}).get(str(question_id))
+    return _to_answer_record_response(attempt, question_id, ans, now)
+
+
+async def save_draft_answer(
+    db: AsyncIOMotorDatabase,
+    attempt_id: str,
+    question_id: str,
+    student_id: str,
+    draft_response: str,
+    raw_response: Optional[str] = None,
+    input_method: str = "keyboard",
+) -> AnswerRecordResponse:
+    """
+    Save or autosave draft response for an active attempt.
+    Guarantees:
+    - Never sets is_confirmed to True (reserved for explicit confirmation).
+    - Editing a previously confirmed answer immediately invalidates confirmation,
+      clears confirmed_response/confirmed_at, and increments revision.
+    - Rejects modifications if attempt is submitted or expired.
+    """
+    attempt, _, now = await _validate_attempt_and_question(
+        db, attempt_id, question_id, student_id, require_active=True
+    )
+
+    existing = attempt.get("answers", {}).get(str(question_id)) or {}
+    next_revision = int(existing.get("revision", 0)) + 1
+    history = list(existing.get("confirmation_history", []))
+    safe_input_method = input_method if input_method in ("keyboard", "voice") else "keyboard"
+    effective_raw = raw_response if raw_response is not None else draft_response
+
     answer_entry = {
         "attempt_id": str(attempt["_id"]),
         "question_id": str(question_id),
         "student_id": str(student_id),
+        "raw_response": effective_raw,
         "draft_response": draft_response,
         "confirmed_response": None,
+        "input_method": safe_input_method,
         "is_confirmed": False,
+        "confirmed_at": None,
         "updated_at": now,
+        "revision": next_revision,
+        "confirmation_history": history,
     }
 
     await db.exam_attempts.update_one(
@@ -572,7 +656,123 @@ async def save_draft_answer(
         },
     )
 
-    return AnswerRecordResponse(**answer_entry)
+    return _to_answer_record_response(attempt, question_id, answer_entry, now)
+
+
+async def confirm_answer(
+    db: AsyncIOMotorDatabase,
+    attempt_id: str,
+    question_id: str,
+    student_id: str,
+    expected_revision: int,
+) -> AnswerRecordResponse:
+    """
+    Explicitly confirm the student's current draft answer.
+    - Rejects empty/unanswered drafts.
+    - Rejects stale confirmations with HTTP 409 Conflict when expected_revision != current revision.
+    - Safe against duplicate requests for the same already-confirmed revision.
+    - Copies the exact current draft into confirmed_response with server-side timestamp.
+    """
+    attempt, _, now = await _validate_attempt_and_question(
+        db, attempt_id, question_id, student_id, require_active=True
+    )
+
+    existing = attempt.get("answers", {}).get(str(question_id))
+    if not existing or not str(existing.get("draft_response", "")).strip():
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Cannot confirm an empty or unanswered question.",
+        )
+
+    current_revision = int(existing.get("revision", 1))
+    if expected_revision != current_revision:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=(
+                f"Stale confirmation rejected: expected revision {expected_revision}, "
+                f"but latest saved revision is {current_revision}. Reload and review the latest draft."
+            ),
+        )
+
+    # Idempotent return if this exact revision is already confirmed
+    if (
+        existing.get("is_confirmed") is True
+        and existing.get("confirmed_response") == existing.get("draft_response")
+    ):
+        return _to_answer_record_response(attempt, question_id, existing, now)
+
+    exact_draft = existing["draft_response"]
+    history = list(existing.get("confirmation_history", []))
+    history.append({
+        "revision": current_revision,
+        "confirmed_response": exact_draft,
+        "confirmed_at": now,
+    })
+
+    updated_entry = {
+        **existing,
+        "confirmed_response": exact_draft,
+        "is_confirmed": True,
+        "confirmed_at": now,
+        "revision": current_revision,
+        "confirmation_history": history,
+    }
+
+    await db.exam_attempts.update_one(
+        {"_id": attempt["_id"]},
+        {
+            "$set": {
+                f"answers.{question_id}": updated_entry,
+                "updated_at": now,
+            }
+        },
+    )
+
+    return _to_answer_record_response(attempt, question_id, updated_entry, now)
+
+
+async def unconfirm_answer(
+    db: AsyncIOMotorDatabase,
+    attempt_id: str,
+    question_id: str,
+    student_id: str,
+) -> AnswerRecordResponse:
+    """
+    Explicitly return a confirmed answer to unconfirmed draft state and increment revision.
+    Preserves previous confirmed snapshots in confirmation_history.
+    """
+    attempt, _, now = await _validate_attempt_and_question(
+        db, attempt_id, question_id, student_id, require_active=True
+    )
+
+    existing = attempt.get("answers", {}).get(str(question_id))
+    if not existing:
+        return _to_answer_record_response(attempt, question_id, None, now)
+
+    if not existing.get("is_confirmed", False):
+        return _to_answer_record_response(attempt, question_id, existing, now)
+
+    next_revision = int(existing.get("revision", 1)) + 1
+    updated_entry = {
+        **existing,
+        "confirmed_response": None,
+        "is_confirmed": False,
+        "confirmed_at": None,
+        "updated_at": now,
+        "revision": next_revision,
+    }
+
+    await db.exam_attempts.update_one(
+        {"_id": attempt["_id"]},
+        {
+            "$set": {
+                f"answers.{question_id}": updated_entry,
+                "updated_at": now,
+            }
+        },
+    )
+
+    return _to_answer_record_response(attempt, question_id, updated_entry, now)
 
 
 async def submit_attempt(
@@ -582,7 +782,8 @@ async def submit_attempt(
 ) -> SubmitAttemptResponse:
     """
     Explicitly finalize and submit an exam attempt.
-    Enforces ownership, duplicate protection, and locks all answers.
+    Enforces ownership, deadline expiration, atomic duplicate protection,
+    and preserves confirmed vs unconfirmed draft distinction.
     """
     attempt_oid = parse_object_id(attempt_id, "Attempt")
     attempt = await db.exam_attempts.find_one({"_id": attempt_oid})
@@ -614,37 +815,70 @@ async def submit_attempt(
 
     now = datetime.now(timezone.utc)
     deadline = to_utc(attempt["deadline"])
+    if now > deadline:
+        await db.exam_attempts.update_one(
+            {"_id": attempt["_id"], "status": AttemptStatus.IN_PROGRESS.value},
+            {"$set": {"status": AttemptStatus.EXPIRED.value, "updated_at": now}},
+        )
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Cannot submit: Examination deadline has expired.",
+        )
 
-    # Grace period or transition to submitted
-    final_status = AttemptStatus.SUBMITTED.value
-
-    await db.exam_attempts.update_one(
-        {"_id": attempt["_id"]},
+    # Atomic conditional update so simultaneous requests cannot double-submit
+    update_result = await db.exam_attempts.update_one(
+        {
+            "_id": attempt["_id"],
+            "status": AttemptStatus.IN_PROGRESS.value,
+        },
         {
             "$set": {
-                "status": final_status,
+                "status": AttemptStatus.SUBMITTED.value,
                 "submitted_at": now,
+                "review_status": ReviewStatus.PENDING_REVIEW.value,
                 "updated_at": now,
             }
         },
     )
 
+    if getattr(update_result, "modified_count", 1) == 0:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Duplicate submission prevented: This attempt has already been submitted or closed.",
+        )
+
     total_q = await db.questions.count_documents({"exam_id": attempt["exam_id"]})
     raw_answers = attempt.get("answers", {})
-    answered_count = len([
-        k for k, v in raw_answers.items()
-        if isinstance(v, dict) and v.get("draft_response", "").strip()
-    ])
+    answered_entries = [
+        v for v in raw_answers.values()
+        if isinstance(v, dict) and str(v.get("draft_response", "")).strip()
+    ]
+    answered_count = len(answered_entries)
+    confirmed_count = len([v for v in answered_entries if v.get("is_confirmed") is True])
+    unconfirmed_count = answered_count - confirmed_count
+    unanswered_count = max(0, total_q - answered_count)
+
+    exam_title = None
+    try:
+        exam = await db.exams.find_one({"_id": parse_object_id(attempt["exam_id"])})
+        if exam:
+            exam_title = exam.get("title")
+    except Exception:
+        pass
 
     logger.info("Attempt %s successfully submitted by student %s", attempt_id, student_id)
 
     return SubmitAttemptResponse(
         attempt_id=str(attempt["_id"]),
+        exam_title=exam_title,
         status=AttemptStatus.SUBMITTED,
         submitted_at=now,
         message="Examination successfully submitted and locked.",
         total_questions=total_q,
         answered_questions=answered_count,
+        unanswered_questions=unanswered_count,
+        confirmed_answers=confirmed_count,
+        unconfirmed_drafts=unconfirmed_count,
     )
 
 

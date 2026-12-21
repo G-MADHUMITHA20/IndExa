@@ -25,8 +25,8 @@ export default function KeyboardShortcutsHelpModal() {
     { key: 'Alt + Left Arrow', action: 'Navigate to previous question', status: 'active' },
     { key: 'Alt + Right Arrow', action: 'Navigate to next question', status: 'active' },
     { key: 'Alt + S', action: 'Open submission confirmation modal', status: 'active' },
-    { key: 'Alt + V', action: 'Voice input activation (Reserved for Prompt 6)', status: 'reserved' },
-    { key: 'Alt + Enter', action: 'Explicit answer confirmation (Reserved for Prompt 7)', status: 'reserved' },
+    { key: 'Alt + V', action: 'Start or stop voice answer input (outside text boxes to start)', status: 'active' },
+    { key: 'Alt + Enter', action: 'Confirm current answer after readback (outside text boxes)', status: 'active' },
     { key: 'Escape', action: 'Close dialogs, cancel alerts, or stop speech', status: 'active' },
   ];
 

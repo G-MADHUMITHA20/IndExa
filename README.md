@@ -299,8 +299,8 @@ Deletable)                                            Accepts Students)        I
   - `Alt + Left Arrow`: Navigate to previous question (protected during text editing).
   - `Alt + Right Arrow`: Navigate to next question (protected during text editing).
   - `Alt + S`: Open examination submission confirmation dialog.
-  - `Alt + V`: Reserved for voice input (Prompt 6).
-  - `Alt + Enter`: Reserved for explicit answer confirmation (Prompt 7).
+  - `Alt + V`: Start or stop voice answer input (Prompt 6).
+  - `Alt + Enter`: Explicitly confirm current answer after readback (Prompt 7).
 - **Accessibility Settings:**
   - Font scaling: Small, Medium, Large, Extra Large.
   - High-Contrast Theme: Pure black/white/yellow contrast with 3px focus rings.
@@ -308,4 +308,62 @@ Deletable)                                            Accepts Students)        I
   - Browser voice selector.
   - Automatic question reading toggle.
   - Persistent MongoDB storage per student account (`/student/preferences`).
+
+---
+
+## Voice-Based Answer Input (Prompt 6)
+
+IndExa supports voice-based answer dictation into the existing draft editor (never auto-confirming or auto-submitting answers):
+
+- **Option A — Local Vosk Speech Recognition:**
+  1. Install Vosk in the backend virtual environment:
+     ```powershell
+     cd backend
+     .\venv\Scripts\Activate.ps1
+     pip install vosk
+     ```
+  2. Download a Vosk model (for example `vosk-model-small-en-us-0.15` from `https://alphacephei.com/vosk/models`) and extract it **outside** the Git repository.
+  3. Set `VOSK_MODEL_PATH` in `.env`:
+     ```env
+     VOSK_MODEL_PATH=C:/path/to/vosk-model-small-en-us-0.15
+     VOSK_SAMPLE_RATE=16000
+     VOSK_LANGUAGE=en-US
+     ```
+  4. Audio is streamed over `WS /student/voice/ws` and processed in-memory on the backend; raw audio is never stored.
+- **Option B — Browser Speech Recognition Fallback:**
+  - When Vosk is not configured or unavailable, the frontend automatically falls back to the browser's `SpeechRecognition` / `webkitSpeechRecognition` API if supported (e.g., Chrome/Edge).
+  - Note: Browser speech recognition may process audio using the browser or platform's speech service.
+- **Keyboard & Draft Protection:**
+  - Spoken text is appended to the existing draft by default (never overwriting existing text without explicit action) and saved via the existing autosave endpoint (`PUT /student/attempts/{attempt_id}/answers/{question_id}`) with `is_confirmed: false`.
+  - Keyboard editing remains available at all times.
+
+---
+
+## Answer Readback & Explicit Confirmation (Prompt 7)
+
+- Students must review their answer via **Read My Answer** (`Alt + A`) before explicitly confirming (`Confirm Answer` or `Alt + Enter`).
+- Endpoints:
+  - `GET /student/attempts/{attempt_id}/answers/{question_id}`
+  - `PUT /student/attempts/{attempt_id}/answers/{question_id}` (draft autosave; invalidates prior confirmation and increments `revision`)
+  - `POST /student/attempts/{attempt_id}/answers/{question_id}/confirm` (verifies `expected_revision`; returns `409 Conflict` on stale revisions)
+  - `POST /student/attempts/{attempt_id}/answers/{question_id}/unconfirm`
+
+---
+
+## Mathematical Expression Input & Rendering (Prompt 8)
+
+- **KaTeX** renders inline (`$...$`, `\(...\)`) and block (`$$...$$`, `\[...\]`) LaTeX math in both teacher questions and student answer previews (`trust: false`, `htmlAndMathml` output).
+- [`MathAnswerEditor.jsx`](file:///c:/Users/Madhumitha/OneDrive/Desktop/IndExa/frontend/src/components/MathAnswerEditor.jsx) provides a symbol toolbar (fractions, powers, subscripts, roots, brackets, operators, summations, integrals, Greek letters, matrices) and live preview while preserving exact LaTeX notation.
+- Spoken math conversion translates common LaTeX into natural English for TTS answer readback.
+
+---
+
+## Exam Review, Submission & Manual Teacher Evaluation (Prompts 9–10)
+
+- **Student Pre-Submission Review:** Dedicated **Review Your Exam** screen displays total, answered, unanswered, confirmed, and unconfirmed draft counts, followed by a separate **Final Submission Confirmation** dialog.
+- **Teacher Submission Review Endpoints:**
+  - `GET /teacher/submissions` (paginated list of submitted attempts for exams owned by the teacher)
+  - `GET /teacher/submissions/{attempt_id}` (ordered questions and student answers)
+  - `PUT /teacher/submissions/{attempt_id}/answers/{question_id}/evaluation` (manual marks and feedback)
+  - `PUT /teacher/submissions/{attempt_id}/review-status` (`pending_review`, `in_review`, `reviewed`)
 

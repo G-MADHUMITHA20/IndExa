@@ -4,6 +4,8 @@
  * Designed for accessibility and assistive reading for visually impaired students.
  */
 
+import { latexToSpokenText, formatMathMixedForSpeech } from './mathService.js';
+
 class SpeechService {
   constructor() {
     this.synth = typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis : null;
@@ -201,10 +203,12 @@ class SpeechService {
   formatQuestionForSpeech(question, index = 0, total = 1) {
     if (!question) return 'No question selected.';
 
+    const spokenQuestionText = formatMathMixedForSpeech(question.question_text).text || question.question_text;
+
     const parts = [
       `Question ${index + 1} of ${total}.`,
       `Allocated marks: ${question.marks} mark${question.marks === 1 ? '' : 's'}.`,
-      `Question: ${question.question_text}`,
+      `Question: ${spokenQuestionText}`,
     ];
 
     if (question.question_type === 'mcq' && Array.isArray(question.options)) {
@@ -228,8 +232,9 @@ class SpeechService {
 
   /**
    * Format current answer draft for verification readback.
+   * For MCQs, includes the selected option letter (when provided) and full option text.
    */
-  formatAnswerForSpeech(answerText, questionType = '') {
+  formatAnswerForSpeech(answerText, questionType = '', options = {}) {
     if (!answerText || !answerText.trim()) {
       return 'You have not entered an answer for this question yet.';
     }
@@ -238,7 +243,19 @@ class SpeechService {
     const suffix = /[.!?]$/.test(cleaned) ? '' : '.';
 
     if (questionType === 'mcq') {
+      if (options && options.optionLetter) {
+        return `Your selected option is Option ${options.optionLetter}: ${cleaned}${suffix}`;
+      }
       return `Your selected option is: ${cleaned}${suffix}`;
+    }
+
+    if (questionType === 'mathematical') {
+      const { text: spokenMath, hasUnconvertedCommands } = latexToSpokenText(cleaned);
+      const base = `Your current mathematical answer is: ${spokenMath || cleaned}.`;
+      if (hasUnconvertedCommands) {
+        return `${base} Note: some mathematical notation could not be converted reliably to speech; please inspect the visual preview.`;
+      }
+      return base;
     }
 
     return `Your current drafted answer is: ${cleaned}${suffix}`;
@@ -269,8 +286,8 @@ class SpeechService {
 
 export const formatQuestionForSpeech = (question, index = 0, total = 1) =>
   speechService.formatQuestionForSpeech(question, index, total);
-export const formatAnswerForSpeech = (answerText, questionType = '') =>
-  speechService.formatAnswerForSpeech(answerText, questionType);
+export const formatAnswerForSpeech = (answerText, questionType = '', options = {}) =>
+  speechService.formatAnswerForSpeech(answerText, questionType, options);
 export const formatInstructionsForSpeech = (exam, questionsCount = 0) =>
   speechService.formatInstructionsForSpeech(exam, questionsCount);
 

@@ -97,6 +97,18 @@ body.high-contrast *:focus-visible {
   outline-offset: 3px !important;
 }
 
+/* KaTeX responsiveness and high-contrast compatibility */
+.katex-display {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.25rem 0;
+}
+
+body.high-contrast .katex {
+  color: #ffffff !important;
+}
+
 body.high-contrast .bg-slate-950,
 body.high-contrast .bg-slate-900,
 body.high-contrast .bg-slate-800,

@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 from enum import Enum
-from typing import Optional, Dict, Any
+from typing import Optional, Dict, Any, List
 from pydantic import BaseModel, Field
 
 
@@ -10,15 +10,30 @@ class AttemptStatus(str, Enum):
     EXPIRED = "expired"
 
 
+class ReviewStatus(str, Enum):
+    PENDING_REVIEW = "pending_review"
+    IN_REVIEW = "in_review"
+    REVIEWED = "reviewed"
+
+
 class AnswerRecord(BaseModel):
     """Internal MongoDB answer record representation."""
     attempt_id: str
     question_id: str
     student_id: str
+    raw_response: str = ""
     draft_response: str = ""
     confirmed_response: Optional[str] = None
+    input_method: str = "keyboard"
     is_confirmed: bool = False
+    confirmed_at: Optional[datetime] = None
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    revision: int = 1
+    confirmation_history: List[Dict[str, Any]] = Field(default_factory=list)
+    awarded_marks: Optional[float] = None
+    teacher_feedback: str = ""
+    evaluated_at: Optional[datetime] = None
+    evaluated_by: Optional[str] = None
 
 
 class ExamAttemptModel(BaseModel):
@@ -33,6 +48,8 @@ class ExamAttemptModel(BaseModel):
     deadline: datetime
     submitted_at: Optional[datetime] = None
     status: AttemptStatus = AttemptStatus.IN_PROGRESS
+    review_status: ReviewStatus = ReviewStatus.PENDING_REVIEW
+    reviewed_at: Optional[datetime] = None
     answers: Dict[str, Dict[str, Any]] = Field(default_factory=dict)
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))

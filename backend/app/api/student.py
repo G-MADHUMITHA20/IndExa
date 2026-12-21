@@ -9,6 +9,7 @@ from app.schemas.attempt import (
     StudentExamCardResponse,
     StudentQuestionResponse,
     AnswerSaveRequest,
+    AnswerConfirmRequest,
     AnswerRecordResponse,
     ExamAttemptDetailResponse,
     StudentAttemptSummaryResponse,
@@ -25,7 +26,10 @@ from app.services.student_service import (
     list_student_attempts,
     get_student_attempt,
     get_attempt_questions,
+    get_answer,
     save_draft_answer,
+    confirm_answer,
+    unconfirm_answer,
     submit_attempt,
     get_student_preferences,
     update_student_preferences,
@@ -130,12 +134,29 @@ async def api_get_attempt_questions(
     return await get_attempt_questions(db, attempt_id, student_id)
 
 
+@router.get(
+    "/attempts/{attempt_id}/answers/{question_id}",
+    response_model=AnswerRecordResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Get answer draft and confirmation status",
+    description="Retrieves the current draft, confirmed snapshot, revision, and confirmation status for a question.",
+)
+async def api_get_answer(
+    attempt_id: str,
+    question_id: str,
+    current_student: Dict[str, Any] = Depends(require_role("student")),
+    db: AsyncIOMotorDatabase = Depends(get_database),
+):
+    student_id = str(current_student["_id"])
+    return await get_answer(db, attempt_id, question_id, student_id)
+
+
 @router.put(
     "/attempts/{attempt_id}/answers/{question_id}",
     response_model=AnswerRecordResponse,
     status_code=status.HTTP_200_OK,
     summary="Save or autosave draft answer",
-    description="Stores an unconfirmed answer draft in MongoDB. Validates attempt ownership, active status, and deadline.",
+    description="Stores an unconfirmed answer draft in MongoDB. Invalidates prior confirmation if edited and increments revision.",
 )
 async def api_save_draft_answer(
     attempt_id: str,
@@ -145,7 +166,56 @@ async def api_save_draft_answer(
     db: AsyncIOMotorDatabase = Depends(get_database),
 ):
     student_id = str(current_student["_id"])
-    return await save_draft_answer(db, attempt_id, question_id, student_id, save_in.draft_response)
+    return await save_draft_answer(
+        db,
+        attempt_id,
+        question_id,
+        student_id,
+        save_in.draft_response,
+        raw_response=save_in.raw_response,
+        input_method=save_in.input_method,
+    )
+
+
+@router.post(
+    "/attempts/{attempt_id}/answers/{question_id}/confirm",
+    response_model=AnswerRecordResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Explicitly confirm an answer draft",
+    description="Copies the exact current draft into confirmed_response after verifying expected_revision.",
+)
+async def api_confirm_answer(
+    attempt_id: str,
+    question_id: str,
+    confirm_in: AnswerConfirmRequest,
+    current_student: Dict[str, Any] = Depends(require_role("student")),
+    db: AsyncIOMotorDatabase = Depends(get_database),
+):
+    student_id = str(current_student["_id"])
+    return await confirm_answer(
+        db,
+        attempt_id,
+        question_id,
+        student_id,
+        confirm_in.expected_revision,
+    )
+
+
+@router.post(
+    "/attempts/{attempt_id}/answers/{question_id}/unconfirm",
+    response_model=AnswerRecordResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Return a confirmed answer to unconfirmed draft state",
+    description="Clears the active confirmation status and increments the answer revision.",
+)
+async def api_unconfirm_answer(
+    attempt_id: str,
+    question_id: str,
+    current_student: Dict[str, Any] = Depends(require_role("student")),
+    db: AsyncIOMotorDatabase = Depends(get_database),
+):
+    student_id = str(current_student["_id"])
+    return await unconfirm_answer(db, attempt_id, question_id, student_id)
 
 
 @router.post(

@@ -252,12 +252,49 @@ export async function getAttemptQuestions(attemptId) {
 }
 
 /**
+ * Retrieve the latest draft and confirmation state for a specific question.
+ */
+export async function getDraftAnswer(attemptId, questionId) {
+  const response = await apiClient.get(`/student/attempts/${attemptId}/answers/${questionId}`);
+  return response.data;
+}
+
+/**
  * Save or autosave a student's draft answer for a specific question.
  */
-export async function saveDraftAnswer(attemptId, questionId, draftResponse) {
-  const response = await apiClient.put(`/student/attempts/${attemptId}/answers/${questionId}`, {
+export async function saveDraftAnswer(attemptId, questionId, draftResponse, options = {}) {
+  const payload = {
     draft_response: draftResponse,
-  });
+    input_method: options.inputMethod || 'keyboard',
+  };
+  if (options.rawResponse !== undefined) {
+    payload.raw_response = options.rawResponse;
+  }
+  const response = await apiClient.put(
+    `/student/attempts/${attemptId}/answers/${questionId}`,
+    payload
+  );
+  return response.data;
+}
+
+/**
+ * Explicitly confirm a student's current answer draft for a specific revision.
+ */
+export async function confirmAnswer(attemptId, questionId, expectedRevision) {
+  const response = await apiClient.post(
+    `/student/attempts/${attemptId}/answers/${questionId}/confirm`,
+    { expected_revision: expectedRevision }
+  );
+  return response.data;
+}
+
+/**
+ * Return a confirmed answer to unconfirmed draft state.
+ */
+export async function unconfirmAnswer(attemptId, questionId) {
+  const response = await apiClient.post(
+    `/student/attempts/${attemptId}/answers/${questionId}/unconfirm`
+  );
   return response.data;
 }
 
@@ -282,6 +319,71 @@ export async function getStudentPreferences() {
  */
 export async function updateStudentPreferences(preferences) {
   const response = await apiClient.put('/student/preferences', preferences);
+  return response.data;
+}
+
+/**
+ * Retrieve local Vosk speech recognition status from the backend.
+ */
+export async function getVoiceStatus() {
+  const response = await apiClient.get('/student/voice/status');
+  return response.data;
+}
+
+/**
+ * Build authenticated WebSocket URL for local Vosk speech recognition.
+ */
+export function getVoiceWebSocketUrl(attemptId, language = 'en-US', sampleRate = 16000) {
+  const wsBase = API_BASE_URL.replace(/^http:/i, 'ws:').replace(/^https:/i, 'wss:').replace(/\/$/, '');
+  const token = typeof localStorage !== 'undefined' ? localStorage.getItem(TOKEN_STORAGE_KEY) : '';
+  const params = new URLSearchParams({
+    attempt_id: attemptId,
+    language,
+    sample_rate: String(sampleRate),
+  });
+  if (token) {
+    params.set('token', token);
+  }
+  return `${wsBase}/student/voice/ws?${params.toString()}`;
+}
+
+/**
+ * List submitted attempts belonging to the authenticated teacher's exams.
+ */
+export async function getTeacherSubmissions(params = {}) {
+  const response = await apiClient.get('/teacher/submissions', { params });
+  return response.data;
+}
+
+/**
+ * Retrieve an individual student submission for manual teacher evaluation.
+ */
+export async function getTeacherSubmissionDetail(attemptId) {
+  const response = await apiClient.get(`/teacher/submissions/${attemptId}`);
+  return response.data;
+}
+
+/**
+ * Save manual marks and feedback for a single answer in a submitted attempt.
+ */
+export async function evaluateSubmissionAnswer(attemptId, questionId, awardedMarks, teacherFeedback = '') {
+  const response = await apiClient.put(
+    `/teacher/submissions/${attemptId}/answers/${questionId}/evaluation`,
+    {
+      awarded_marks: awardedMarks,
+      teacher_feedback: teacherFeedback,
+    }
+  );
+  return response.data;
+}
+
+/**
+ * Update overall review status (pending_review | in_review | reviewed) for a submission.
+ */
+export async function updateSubmissionReviewStatus(attemptId, reviewStatus) {
+  const response = await apiClient.put(`/teacher/submissions/${attemptId}/review-status`, {
+    review_status: reviewStatus,
+  });
   return response.data;
 }
 

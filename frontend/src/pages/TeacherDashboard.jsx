@@ -13,7 +13,7 @@ import {
   BookOpen,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { getExams } from '../services/api';
+import { getExams, getTeacherSubmissions } from '../services/api';
 import TeacherLayout from '../components/TeacherLayout';
 import StatusBadge from '../components/StatusBadge';
 
@@ -24,6 +24,13 @@ export default function TeacherDashboard() {
   const [error, setError] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+
+  // Submitted Exams state (Prompt 9)
+  const [submissions, setSubmissions] = useState([]);
+  const [submissionsLoading, setSubmissionsLoading] = useState(true);
+  const [submissionsError, setSubmissionsError] = useState(null);
+  const [reviewStatusFilter, setReviewStatusFilter] = useState('all');
+  const [submissionPage, setSubmissionPage] = useState(1);
 
   const fetchDashboardExams = useCallback(async () => {
     setLoading(true);
@@ -38,9 +45,30 @@ export default function TeacherDashboard() {
     }
   }, []);
 
+  const fetchSubmissions = useCallback(async () => {
+    setSubmissionsLoading(true);
+    setSubmissionsError(null);
+    try {
+      const params = { page: submissionPage, limit: 10 };
+      if (reviewStatusFilter !== 'all') {
+        params.review_status = reviewStatusFilter;
+      }
+      const data = await getTeacherSubmissions(params);
+      setSubmissions(data);
+    } catch (err) {
+      setSubmissionsError(err.response?.data?.detail || err.message || 'Failed to load submissions.');
+    } finally {
+      setSubmissionsLoading(false);
+    }
+  }, [submissionPage, reviewStatusFilter]);
+
   useEffect(() => {
     fetchDashboardExams();
   }, [fetchDashboardExams]);
+
+  useEffect(() => {
+    fetchSubmissions();
+  }, [fetchSubmissions]);
 
   // Statistics calculation
   const totalExams = exams.length;
@@ -287,6 +315,147 @@ export default function TeacherDashboard() {
                   ))}
                 </tbody>
               </table>
+            </div>
+          )}
+        </section>
+
+        {/* Submitted Exams Section (Prompt 9) */}
+        <section
+          id="submissions"
+          aria-labelledby="submitted-exams-heading"
+          className="rounded-3xl bg-slate-900/70 border border-slate-800 p-6 sm:p-8 space-y-6"
+        >
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h2 id="submitted-exams-heading" className="text-lg font-bold text-white flex items-center gap-2">
+                <CheckCircle2 className="w-5 h-5 text-emerald-400" aria-hidden="true" />
+                Submitted Exams
+              </h2>
+              <p className="text-xs text-slate-400 mt-0.5">
+                Review student submissions, inspect confirmed vs draft answers, and enter manual marks
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <label htmlFor="submission-review-filter" className="sr-only">
+                Filter submissions by review status
+              </label>
+              <select
+                id="submission-review-filter"
+                value={reviewStatusFilter}
+                onChange={(e) => {
+                  setReviewStatusFilter(e.target.value);
+                  setSubmissionPage(1);
+                }}
+                className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              >
+                <option value="all">All Review Statuses</option>
+                <option value="pending_review">Pending Review</option>
+                <option value="in_review">In Review</option>
+                <option value="reviewed">Reviewed</option>
+              </select>
+              <button
+                type="button"
+                onClick={fetchSubmissions}
+                className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition-colors"
+                aria-label="Refresh submitted exams"
+              >
+                <RefreshCw className="w-4 h-4" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+
+          {submissionsError && (
+            <div role="alert" className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-300 text-xs">
+              {submissionsError}
+            </div>
+          )}
+
+          {submissionsLoading ? (
+            <p className="text-xs text-slate-400">Loading submitted attempts...</p>
+          ) : submissions.length === 0 ? (
+            <p className="text-xs text-slate-400 py-4">No submitted attempts found for your exams.</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs sm:text-sm">
+                <thead>
+                  <tr className="border-b border-slate-800 text-xs text-slate-400 uppercase tracking-wider">
+                    <th scope="col" className="pb-3 pr-4">Student</th>
+                    <th scope="col" className="pb-3 px-4">Exam Title</th>
+                    <th scope="col" className="pb-3 px-4">Submitted At</th>
+                    <th scope="col" className="pb-3 px-4">Confirmed / Drafts</th>
+                    <th scope="col" className="pb-3 px-4">Review Status</th>
+                    <th scope="col" className="pb-3 pl-4 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-800/60">
+                  {submissions.map((sub) => (
+                    <tr key={sub.attempt_id} className="hover:bg-slate-800/30 transition-colors">
+                      <td className="py-3.5 pr-4">
+                        <span className="font-semibold text-white block">{sub.student_name}</span>
+                        {sub.student_email && (
+                          <span className="text-[11px] text-slate-400">{sub.student_email}</span>
+                        )}
+                      </td>
+                      <td className="py-3.5 px-4 font-medium text-slate-200">{sub.exam_title}</td>
+                      <td className="py-3.5 px-4 text-slate-400 font-mono text-xs">
+                        {sub.submitted_at ? new Date(sub.submitted_at).toLocaleString() : '—'}
+                      </td>
+                      <td className="py-3.5 px-4 text-xs">
+                        <span className="text-emerald-400 font-semibold">{sub.confirmed_answers} confirmed</span>
+                        {sub.unconfirmed_drafts > 0 && (
+                          <span className="text-amber-400 ml-2">({sub.unconfirmed_drafts} draft)</span>
+                        )}
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <span
+                          className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border ${
+                            sub.review_status === 'reviewed'
+                              ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
+                              : sub.review_status === 'in_review'
+                              ? 'bg-indigo-500/15 border-indigo-500/30 text-indigo-300'
+                              : 'bg-amber-500/15 border-amber-500/30 text-amber-300'
+                          }`}
+                        >
+                          {sub.review_status.replace('_', ' ')}
+                        </span>
+                      </td>
+                      <td className="py-3.5 pl-4 text-right">
+                        <Link
+                          to={`/teacher/submissions/${sub.attempt_id}`}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition-colors"
+                        >
+                          <span>Review</span>
+                          <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+
+              {/* Pagination */}
+              <div className="flex items-center justify-between pt-4 border-t border-slate-800/60 text-xs text-slate-400">
+                <span>Page {submissionPage}</span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setSubmissionPage((p) => Math.max(1, p - 1))}
+                    disabled={submissionPage === 1}
+                    className="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 disabled:opacity-40"
+                  >
+                    Previous
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSubmissionPage((p) => p + 1)}
+                    disabled={submissions.length < 10}
+                    className="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 disabled:opacity-40"
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
             </div>
           )}
         </section>

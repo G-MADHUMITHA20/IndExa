@@ -30,6 +30,7 @@ import {
 } from '../services/api';
 import TeacherLayout from '../components/TeacherLayout';
 import StatusBadge from '../components/StatusBadge';
+import MathText from '../components/MathText';
 
 export default function QuestionManagementPage() {
   const { examId } = useParams();
@@ -479,9 +480,9 @@ export default function QuestionManagementPage() {
                     </div>
 
                     {/* Question Prompt */}
-                    <p className="text-sm font-medium text-slate-100 whitespace-pre-line leading-relaxed">
-                      {q.question_text}
-                    </p>
+                    <div className="text-sm font-medium text-slate-100 leading-relaxed">
+                      <MathText text={q.question_text} mode="mixed" />
+                    </div>
 
                     {/* MCQ Options Display */}
                     {q.options && q.options.length > 0 && (
@@ -670,10 +671,23 @@ export default function QuestionManagementPage() {
                     className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                   />
                   {questionData.question_type === 'mathematical' && (
-                    <p className="text-[11px] text-slate-500 mt-1">
-                      Mathematical expressions are preserved as formatted text for universal accessibility.
+                    <p className="text-[11px] text-slate-400 mt-1">
+                      Wrap inline math in <code className="font-mono">$...$</code> or block math in{' '}
+                      <code className="font-mono">$$...$$</code> (e.g., <code className="font-mono">$\frac{'{a+b}'}{'{c}'}$</code>).
                     </p>
                   )}
+                  {(questionData.question_type === 'mathematical' ||
+                    /\$|\\\(|\\\[/.test(questionData.question_text)) &&
+                    questionData.question_text.trim() && (
+                      <div className="mt-2.5 p-3 rounded-xl bg-slate-950/80 border border-indigo-500/30 space-y-1">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-300 block">
+                          Rendered Question Preview
+                        </span>
+                        <div className="text-xs sm:text-sm text-slate-100">
+                          <MathText text={questionData.question_text} mode="mixed" />
+                        </div>
+                      </div>
+                    )}
                   {formErrors.question_text && (
                     <p className="text-xs text-rose-400 mt-1">{formErrors.question_text}</p>
                   )}
