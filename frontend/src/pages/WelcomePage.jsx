@@ -75,26 +75,26 @@ export default function WelcomePage() {
 
   const statusItems = [
     {
-      id: 'backend-api',
-      title: 'Backend API',
+      id: 'service-availability',
+      title: 'Service Availability',
       icon: Server,
       ...diagnostics.backendApi,
     },
     {
-      id: 'fastapi-service',
-      title: 'FastAPI Service',
+      id: 'application-service',
+      title: 'Examination Service',
       icon: Layers,
       ...diagnostics.fastApiService,
     },
     {
-      id: 'mongodb-storage',
-      title: 'MongoDB Storage',
+      id: 'data-storage',
+      title: 'Data Storage',
       icon: Database,
       ...diagnostics.mongoStorage,
     },
     {
-      id: 'frontend-runtime',
-      title: 'Frontend Runtime',
+      id: 'platform-status',
+      title: 'Platform Status',
       icon: Cpu,
       ...diagnostics.frontendRuntime,
     },
@@ -152,7 +152,7 @@ export default function WelcomePage() {
               <span>Platform Diagnostics &amp; Health Check</span>
             </h2>
             <p className="text-xs sm:text-sm text-slate-400 mt-1">
-              Real-time service status across API, application runtime, and database storage.
+              Real-time status across examination services, application availability, and data storage.
             </p>
           </div>
 
@@ -235,10 +235,10 @@ export default function WelcomePage() {
         )}
       </section>
 
-      {/* Architecture Pillars */}
+      {/* Platform Capabilities */}
       <section aria-labelledby="pillars-heading" className="mb-16">
         <h2 id="pillars-heading" className="text-2xl font-bold text-white mb-8 text-center">
-          Prototype Architectural Foundations
+          Platform Capabilities
         </h2>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
@@ -248,7 +248,7 @@ export default function WelcomePage() {
             </div>
             <h3 className="text-lg font-semibold text-white mb-2">Universal Accessibility</h3>
             <p className="text-sm text-slate-300 leading-relaxed">
-              Designed according to WCAG 2.1 guidelines. Features visible focus rings, semantic landmark structures, high-contrast typography, and full keyboard navigation.
+              Engineered with clear typography, high-contrast display modes, full keyboard navigation, voice input, and assistive audio readback.
             </p>
           </div>
 
@@ -256,9 +256,9 @@ export default function WelcomePage() {
             <div className="w-12 h-12 rounded-xl bg-cyan-600/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400 mb-5">
               <ShieldCheck className="w-6 h-6" aria-hidden="true" />
             </div>
-            <h3 className="text-lg font-semibold text-white mb-2">Modular Asynchronous Backend</h3>
+            <h3 className="text-lg font-semibold text-white mb-2">Reliable Assessment Delivery</h3>
             <p className="text-sm text-slate-300 leading-relaxed">
-              FastAPI backend built with asynchronous I/O and PyMongo/Motor driver integration, ensuring resilient non-blocking evaluation pipelines and secure credential management.
+              Supports timed examinations, continuous draft saving, mathematical notation, and explicit answer confirmation before final submission.
             </p>
           </div>
 
@@ -266,9 +266,9 @@ export default function WelcomePage() {
             <div className="w-12 h-12 rounded-xl bg-violet-600/10 border border-violet-500/20 flex items-center justify-center text-violet-400 mb-5">
               <Database className="w-6 h-6" aria-hidden="true" />
             </div>
-            <h3 className="text-lg font-semibold text-white mb-2">Flexible Document Schema</h3>
+            <h3 className="text-lg font-semibold text-white mb-2">Structured Evaluation</h3>
             <p className="text-sm text-slate-300 leading-relaxed">
-              MongoDB architecture prepared for scalable storage of assessment configurations, candidate submissions, timing telemetry, and accessibility preferences.
+              Enables faculty to author diverse question formats, review confirmed student responses, and record manual marks and feedback.
             </p>
           </div>
         </div>

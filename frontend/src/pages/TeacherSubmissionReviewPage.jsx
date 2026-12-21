@@ -355,7 +355,7 @@ export default function TeacherSubmissionReviewPage() {
                         mode="expression"
                       />
                       <p className="text-[11px] font-mono text-slate-400 border-t border-slate-800 pt-1.5">
-                        Raw LaTeX: {q.is_confirmed && q.confirmed_response ? q.confirmed_response : q.draft_response}
+                        Expression: {q.is_confirmed && q.confirmed_response ? q.confirmed_response : q.draft_response}
                       </p>
                     </div>
                   ) : q.question_type === 'mcq' ? (

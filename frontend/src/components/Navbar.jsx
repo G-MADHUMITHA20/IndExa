@@ -37,11 +37,8 @@ export default function Navbar() {
             <ShieldCheck className="w-6 h-6 text-white" aria-hidden="true" />
           </div>
           <div>
-            <span className="text-xl font-bold tracking-tight text-white flex items-center gap-2">
+            <span className="text-xl font-bold tracking-tight text-white">
               IndExa
-              <span className="text-xs px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 font-mono font-medium">
-                Phase 5
-              </span>
             </span>
             <p className="text-xs text-slate-400 hidden sm:block">Accessible Digital Examination Platform</p>
           </div>

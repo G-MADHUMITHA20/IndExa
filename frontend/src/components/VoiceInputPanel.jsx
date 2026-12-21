@@ -197,7 +197,7 @@ export default function VoiceInputPanel({
             <div>
               <p className="font-semibold">Recognition unavailable.</p>
               <p className="text-[11px] text-amber-200/80 mt-0.5">
-                Neither local Vosk nor browser speech recognition is available in this environment. Please use keyboard input above.
+                Voice recognition is unavailable in this browser or device. Please use keyboard input above.
               </p>
             </div>
           </div>
@@ -313,11 +313,6 @@ export default function VoiceInputPanel({
           <Info className="w-3.5 h-3.5 shrink-0 mt-0.5 text-slate-500" aria-hidden="true" />
           <div>
             <span>{activeEngineMeta.processingNote}</span>
-            {capabilities?.voskStatus && !capabilities.voskStatus.vosk_available && (
-              <span className="block text-slate-500 mt-0.5">
-                Local Vosk status: {capabilities.voskStatus.status_reason}
-              </span>
-            )}
           </div>
         </div>
       )}

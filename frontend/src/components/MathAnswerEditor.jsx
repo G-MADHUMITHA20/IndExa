@@ -75,7 +75,7 @@ export default function MathAnswerEditor({
           htmlFor={`answer-${questionId}`}
           className="block text-xs font-semibold text-slate-400 uppercase tracking-wider"
         >
-          Mathematical Answer (LaTeX Notation):
+          Mathematical Answer (Expression Notation):
         </label>
         {value && (
           <button
@@ -120,12 +120,12 @@ export default function MathAnswerEditor({
         value={value}
         disabled={disabled}
         onChange={(e) => onChange(e.target.value)}
-        placeholder="Type LaTeX math (e.g., \frac{a+b}{c}, \sqrt{x}, x^2 + y^2, \sum_{i=1}^{n} i)..."
+        placeholder="Enter mathematical notation (e.g., \frac{a+b}{c}, \sqrt{x}, x^2 + y^2, \sum_{i=1}^{n} i)..."
         aria-describedby={`math-help-${questionId}`}
         className="w-full p-4 rounded-2xl bg-slate-950/80 border border-slate-800 text-slate-200 font-mono text-sm placeholder-slate-500 leading-relaxed focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 resize-y disabled:opacity-50"
       />
       <div id={`math-help-${questionId}`} className="flex justify-between text-xs text-slate-500 px-1">
-        <span>Exact LaTeX notation is preserved as draft. Alt + E to focus, Alt + A to hear readback.</span>
+        <span>Exact mathematical notation is preserved as draft. Alt + E to focus, Alt + A to hear readback.</span>
         <span>{value.length} chars</span>
       </div>
 

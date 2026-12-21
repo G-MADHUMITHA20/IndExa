@@ -189,8 +189,8 @@ class SpeechRecognitionService {
     if (voskStatus.vosk_available && microphoneSupported) {
       availableEngines.push({
         id: 'vosk',
-        label: 'Vosk (Local Server)',
-        processingNote: 'Audio is processed locally on the IndExa server. Raw audio is not stored.',
+        label: 'Local Voice Recognition',
+        processingNote: 'Audio is processed on the examination server and is not stored.',
         languages: voskStatus.supported_languages?.length
           ? voskStatus.supported_languages
           : [voskStatus.language || 'en-US'],
@@ -200,9 +200,9 @@ class SpeechRecognitionService {
     if (browserSupported) {
       availableEngines.push({
         id: 'browser',
-        label: 'Browser Speech Recognition',
+        label: 'Browser Voice Recognition',
         processingNote:
-          'Uses your browser/platform speech recognition service, which may process audio externally depending on your browser.',
+          'Uses your browser voice recognition service. Audio is not stored by IndExa.',
         languages: SUPPORTED_LANGUAGES.map((l) => l.code),
       });
     }

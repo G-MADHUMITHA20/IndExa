@@ -190,7 +190,7 @@ export default function AnswerReviewPanel({
               <div className="space-y-2 bg-slate-950/70 p-3 rounded-lg border border-slate-800">
                 <MathText text={draftText} mode="expression" />
                 <p className="text-[11px] font-mono text-slate-400 border-t border-slate-800 pt-1.5">
-                  LaTeX: {draftText}
+                  Expression: {draftText}
                 </p>
               </div>
             ) : (

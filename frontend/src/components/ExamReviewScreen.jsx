@@ -198,7 +198,7 @@ export default function ExamReviewScreen({
                   ) : q.question_type === 'mathematical' ? (
                     <div className="space-y-1.5">
                       <MathText text={draft} mode="expression" />
-                      <p className="text-[11px] font-mono text-slate-400">Raw LaTeX: {draft}</p>
+                      <p className="text-[11px] font-mono text-slate-400">Expression: {draft}</p>
                     </div>
                   ) : q.question_type === 'mcq' ? (
                     <span className="text-slate-100 font-medium">{mcqDisplay}</span>

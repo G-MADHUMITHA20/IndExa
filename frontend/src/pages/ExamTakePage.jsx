@@ -1098,7 +1098,7 @@ export default function ExamTakePage() {
             Examination Submitted Successfully
           </h1>
           <p className="text-sm text-slate-400 mb-8 max-w-md mx-auto leading-relaxed">
-            Your responses have been securely locked and recorded in the database.
+            Your responses have been securely locked and recorded.
           </p>
 
           <div className="rounded-2xl bg-slate-950/60 border border-slate-800/80 p-5 text-left text-xs space-y-3 mb-8">

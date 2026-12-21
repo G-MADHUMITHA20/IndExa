@@ -501,7 +501,7 @@ export default function AccessibilitySettingsModal() {
                       </span>
                     </div>
                     <span className="text-xs text-slate-400 mt-1 block">
-                      Dictate spoken answers into the draft editor using local Vosk or browser speech recognition, with keyboard editing always available.
+                      Dictate spoken answers into the draft editor using voice recognition, with keyboard editing always available.
                     </span>
                   </div>
                 </button>

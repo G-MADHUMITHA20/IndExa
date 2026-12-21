@@ -20,22 +20,22 @@ export function deriveDiagnosticsState({ isChecking, healthResult }) {
       backendApi: {
         label: 'Checking Connection',
         tone: DIAGNOSTIC_TONES.CHECKING,
-        detail: 'Verifying API availability',
+        detail: 'Verifying service availability',
       },
       fastApiService: {
         label: 'Checking',
         tone: DIAGNOSTIC_TONES.CHECKING,
-        detail: 'FastAPI application service',
+        detail: 'Examination application service',
       },
       mongoStorage: {
         label: 'Checking',
         tone: DIAGNOSTIC_TONES.CHECKING,
-        detail: 'Awaiting backend health check',
+        detail: 'Verifying data storage',
       },
       frontendRuntime: {
         label: 'Active',
         tone: DIAGNOSTIC_TONES.CONNECTED,
-        detail: 'React + Vite interface ready',
+        detail: 'Examination portal ready',
       },
     };
   }
@@ -50,22 +50,22 @@ export function deriveDiagnosticsState({ isChecking, healthResult }) {
       backendApi: {
         label: 'Temporarily Unavailable',
         tone: DIAGNOSTIC_TONES.UNAVAILABLE,
-        detail: 'API endpoint not responding',
+        detail: 'Examination service not responding',
       },
       fastApiService: {
         label: 'Unavailable',
         tone: DIAGNOSTIC_TONES.UNAVAILABLE,
-        detail: 'FastAPI application service',
+        detail: 'Examination application service',
       },
       mongoStorage: {
         label: 'Unable to Verify',
         tone: DIAGNOSTIC_TONES.CHECKING,
-        detail: 'Requires active backend connection',
+        detail: 'Requires active service connection',
       },
       frontendRuntime: {
         label: 'Active',
         tone: DIAGNOSTIC_TONES.CONNECTED,
-        detail: 'React + Vite interface ready',
+        detail: 'Examination portal ready',
       },
     };
   }
@@ -73,33 +73,32 @@ export function deriveDiagnosticsState({ isChecking, healthResult }) {
   const data = healthResult.data;
   const dbStatus = data?.database?.status;
   const isDbConnected = dbStatus === 'connected';
-  const dbName = data?.database?.database || 'indexa_db';
 
   return {
     overallTone: isDbConnected ? DIAGNOSTIC_TONES.CONNECTED : DIAGNOSTIC_TONES.UNAVAILABLE,
     overallLabel: isDbConnected ? 'All Systems Operational' : 'Partial Availability',
     noticeMessage: isDbConnected
       ? null
-      : 'Database connectivity is currently unavailable. Please try again shortly.',
+      : 'Data storage connectivity is currently unavailable. Please try again shortly.',
     backendApi: {
       label: 'Connected',
       tone: DIAGNOSTIC_TONES.CONNECTED,
-      detail: data.service || 'IndExa Backend API',
+      detail: 'Examination service online',
     },
     fastApiService: {
       label: 'Running',
       tone: DIAGNOSTIC_TONES.CONNECTED,
-      detail: data.version ? `FastAPI v${data.version}` : 'FastAPI application service',
+      detail: 'Examination application service',
     },
     mongoStorage: {
       label: isDbConnected ? 'Connected' : 'Connection Unavailable',
       tone: isDbConnected ? DIAGNOSTIC_TONES.CONNECTED : DIAGNOSTIC_TONES.UNAVAILABLE,
-      detail: isDbConnected ? `Database: ${dbName}` : `Database ${dbName} is not responding`,
+      detail: isDbConnected ? 'Assessment storage connected' : 'Assessment storage not responding',
     },
     frontendRuntime: {
       label: 'Active',
       tone: DIAGNOSTIC_TONES.CONNECTED,
-      detail: 'React + Vite interface ready',
+      detail: 'Examination portal ready',
     },
   };
 }
