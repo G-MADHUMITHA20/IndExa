@@ -392,4 +392,22 @@ export async function updateSubmissionReviewStatus(attemptId, reviewStatus) {
   return response.data;
 }
 
+/**
+ * Extract a safe, user-friendly error message from an Axios/API error
+ * without exposing raw AxiosError or Network Error internals.
+ */
+export function extractApiErrorMessage(err, fallback = 'An unexpected error occurred. Please try again.') {
+  const detail = err?.response?.data?.detail;
+  if (typeof detail === 'string' && detail.trim()) {
+    return detail.trim();
+  }
+  if (Array.isArray(detail) && detail.length > 0) {
+    const firstMsg = detail[0]?.msg;
+    if (typeof firstMsg === 'string' && firstMsg.trim()) {
+      return firstMsg.trim();
+    }
+  }
+  return fallback;
+}
+
 export default apiClient;

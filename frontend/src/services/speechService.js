@@ -6,6 +6,62 @@
 
 import { latexToSpokenText, formatMathMixedForSpeech } from './mathService.js';
 
+/**
+ * Split long text into manageable speech segments at paragraph and sentence boundaries
+ * so browser SpeechSynthesis handles long answers reliably without cutting off.
+ */
+export function splitTextIntoSegments(rawText = '', maxLength = 220) {
+  const normalized = (rawText || '')
+    .replace(/\r\n/g, '\n')
+    .replace(/([a-zA-Z0-9)"'])\n+/g, '$1. ')
+    .replace(/\n+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  if (!normalized) return [];
+  if (normalized.length <= maxLength) return [normalized];
+
+  const sentences = normalized.split(/(?<=[.!?])\s+/);
+  const segments = [];
+  let current = '';
+
+  const pushChunked = (longSentence) => {
+    const words = longSentence.split(' ');
+    let buf = '';
+    for (const w of words) {
+      if (buf && buf.length + 1 + w.length > maxLength) {
+        segments.push(buf.trim());
+        buf = w;
+      } else {
+        buf = buf ? `${buf} ${w}` : w;
+      }
+    }
+    if (buf.trim()) segments.push(buf.trim());
+  };
+
+  for (const s of sentences) {
+    if (!s.trim()) continue;
+    if (s.length > maxLength) {
+      if (current.trim()) {
+        segments.push(current.trim());
+        current = '';
+      }
+      pushChunked(s);
+    } else if (current && current.length + 1 + s.length > maxLength) {
+      segments.push(current.trim());
+      current = s;
+    } else {
+      current = current ? `${current} ${s}` : s;
+    }
+  }
+
+  if (current.trim()) {
+    segments.push(current.trim());
+  }
+
+  return segments;
+}
+
 class SpeechService {
   constructor() {
     this.synth = typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis : null;
@@ -14,6 +70,7 @@ class SpeechService {
     this.isSpeakingState = false;
     this.isPausedState = false;
     this.subscribers = new Set();
+    this._speechSessionId = 0;
 
     if (this.synth) {
       this.loadVoices();
@@ -89,62 +146,86 @@ class SpeechService {
       return;
     }
 
-    // Cancel any existing utterance before starting new speech
+    // Cancel any existing utterance queue before starting new speech
     this.stop();
 
-    const utterance = new SpeechSynthesisUtterance(text.trim());
-    this.activeUtterance = utterance;
+    const segments = splitTextIntoSegments(text, options.maxSegmentLength || 220);
+    if (segments.length === 0) {
+      if (options.onEnd) options.onEnd();
+      return;
+    }
 
-    // Apply speech configuration
+    this._speechSessionId += 1;
+    const sessionId = this._speechSessionId;
+
     const rate = typeof options.rate === 'number' ? Math.max(0.5, Math.min(2.0, options.rate)) : 1.0;
     const volume = typeof options.volume === 'number' ? Math.max(0.0, Math.min(1.0, options.volume)) : 1.0;
+    const matchedVoice =
+      options.voiceName && this.voices.length > 0
+        ? this.voices.find((v) => v.name === options.voiceName) || null
+        : null;
 
-    utterance.rate = rate;
-    utterance.volume = volume;
+    let started = false;
 
-    // Match preferred voice by name
-    if (options.voiceName && this.voices.length > 0) {
-      const match = this.voices.find((v) => v.name === options.voiceName);
-      if (match) {
-        utterance.voice = match;
+    const speakSegmentAt = (idx) => {
+      if (sessionId !== this._speechSessionId) return;
+      if (idx >= segments.length) {
+        this.isSpeakingState = false;
+        this.isPausedState = false;
+        this.activeUtterance = null;
+        this.notifySubscribers();
+        if (options.onEnd) options.onEnd();
+        return;
       }
-    }
 
-    utterance.onstart = () => {
-      this.isSpeakingState = true;
-      this.isPausedState = false;
-      this.notifySubscribers();
-      if (options.onStart) options.onStart();
-    };
-
-    utterance.onend = () => {
-      this.isSpeakingState = false;
-      this.isPausedState = false;
-      this.activeUtterance = null;
-      this.notifySubscribers();
-      if (options.onEnd) options.onEnd();
-    };
-
-    utterance.onerror = (event) => {
-      // Ignore normal cancellation errors
-      if (event.error !== 'canceled' && event.error !== 'interrupted') {
-        console.warn('Speech synthesis utterance error:', event.error);
+      const utterance = new SpeechSynthesisUtterance(segments[idx]);
+      this.activeUtterance = utterance;
+      utterance.rate = rate;
+      utterance.volume = volume;
+      if (matchedVoice) {
+        utterance.voice = matchedVoice;
       }
-      this.isSpeakingState = false;
-      this.isPausedState = false;
-      this.activeUtterance = null;
-      this.notifySubscribers();
-      if (options.onError) options.onError(event);
+
+      utterance.onstart = () => {
+        if (sessionId !== this._speechSessionId) return;
+        this.isSpeakingState = true;
+        this.isPausedState = false;
+        this.notifySubscribers();
+        if (!started) {
+          started = true;
+          if (options.onStart) options.onStart();
+        }
+      };
+
+      utterance.onend = () => {
+        if (sessionId !== this._speechSessionId) return;
+        speakSegmentAt(idx + 1);
+      };
+
+      utterance.onerror = (event) => {
+        if (sessionId !== this._speechSessionId) return;
+        if (event.error !== 'canceled' && event.error !== 'interrupted') {
+          console.warn('Speech synthesis utterance error:', event.error);
+        }
+        this.isSpeakingState = false;
+        this.isPausedState = false;
+        this.activeUtterance = null;
+        this.notifySubscribers();
+        if (options.onError) options.onError(event);
+      };
+
+      try {
+        this.synth.speak(utterance);
+      } catch (err) {
+        this.isSpeakingState = false;
+        this.isPausedState = false;
+        this.activeUtterance = null;
+        this.notifySubscribers();
+        if (options.onError) options.onError(err);
+      }
     };
 
-    try {
-      this.synth.speak(utterance);
-    } catch (err) {
-      this.isSpeakingState = false;
-      this.isPausedState = false;
-      this.notifySubscribers();
-      if (options.onError) options.onError(err);
-    }
+    speakSegmentAt(0);
   }
 
   /**
@@ -170,9 +251,10 @@ class SpeechService {
   }
 
   /**
-   * Stop all ongoing speech immediately.
+   * Stop all ongoing speech immediately and cancel queued segments.
    */
   stop() {
+    this._speechSessionId += 1;
     if (this.synth) {
       try {
         this.synth.cancel();

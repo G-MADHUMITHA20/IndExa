@@ -19,6 +19,7 @@ import {
   Calculator,
   AlignLeft,
   FileText,
+  Eye,
 } from 'lucide-react';
 import {
   getExam,
@@ -58,8 +59,19 @@ export default function QuestionManagementPage() {
     expected_answer: '',
   });
 
-  // Reorder processing state
+  // Reorder & preview state
   const [isReordering, setIsReordering] = useState(false);
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+
+  const handleCloseQuestionModal = () => {
+    const hasUnsaved = editingQuestion
+      ? questionData.question_text !== (editingQuestion.question_text || '')
+      : Boolean(questionData.question_text.trim());
+    if (hasUnsaved && !window.confirm('You have unsaved question changes. Discard them?')) {
+      return;
+    }
+    setIsModalOpen(false);
+  };
 
   const loadExamDetails = useCallback(async () => {
     setLoading(true);
@@ -331,6 +343,17 @@ export default function QuestionManagementPage() {
                   <span>Add Question</span>
                 </button>
 
+                {exam.questions.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setIsPreviewOpen(true)}
+                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-semibold text-xs sm:text-sm transition-all cursor-pointer"
+                  >
+                    <Eye className="w-4 h-4 text-indigo-400" aria-hidden="true" />
+                    <span>Preview Exam</span>
+                  </button>
+                )}
+
                 {canPublish && (
                   <button
                     onClick={handlePublishExam}
@@ -592,7 +615,7 @@ export default function QuestionManagementPage() {
                 </h3>
                 <button
                   type="button"
-                  onClick={() => setIsModalOpen(false)}
+                  onClick={handleCloseQuestionModal}
                   className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
                   aria-label="Close modal"
                 >
@@ -813,6 +836,62 @@ export default function QuestionManagementPage() {
                   </button>
                 </div>
               </form>
+            </div>
+          </div>
+        )}
+        {/* Examination Preview Modal */}
+        {isPreviewOpen && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="exam-preview-title"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm overflow-y-auto"
+          >
+            <div className="w-full max-w-3xl my-8 rounded-3xl bg-slate-900 border border-slate-800 p-6 sm:p-8 space-y-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+              <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+                <div>
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-indigo-400">
+                    Examination Preview
+                  </span>
+                  <h3 id="exam-preview-title" className="text-xl font-bold text-white">
+                    {exam.title}
+                  </h3>
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    {exam.subject} • {exam.duration_minutes} mins • {exam.total_marks} marks
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsPreviewOpen(false)}
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+                  aria-label="Close preview"
+                >
+                  <X className="w-5 h-5" aria-hidden="true" />
+                </button>
+              </div>
+
+              <div className="space-y-4">
+                {exam.questions.map((q, idx) => (
+                  <div key={q.id} className="p-4 rounded-2xl bg-slate-950/70 border border-slate-800 space-y-2">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-bold text-indigo-400">Question {idx + 1}</span>
+                      <span className="font-mono text-emerald-400">{q.marks} marks</span>
+                    </div>
+                    <div className="text-sm text-slate-100">
+                      <MathText text={q.question_text} mode="mixed" />
+                    </div>
+                    {q.question_type === 'mcq' && Array.isArray(q.options) && (
+                      <ul className="space-y-1 pt-1 text-xs text-slate-300">
+                        {q.options.map((opt, oIdx) => (
+                          <li key={oIdx} className="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800">
+                            {String.fromCharCode(65 + oIdx)}. {opt}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         )}

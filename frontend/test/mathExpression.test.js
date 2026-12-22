@@ -75,4 +75,14 @@ describe('Mathematical Expression Rendering & Spoken Conversion (Prompt 8)', () 
     assert.ok(res.text.includes('x squared'));
     assert.ok(res.text.includes('square root of 9'));
   });
+
+  it('7. Speaks equations, parentheses, multiplication, and division clearly', () => {
+    const eq = latexToSpokenText('x^2 + 2x + 1 = 0');
+    assert.strictEqual(eq.text, 'x squared plus 2x plus 1 equals 0');
+
+    const expr = latexToSpokenText('(a + b) / c * d');
+    assert.ok(expr.text.includes('open parenthesis a plus b close parenthesis'));
+    assert.ok(expr.text.includes('divided by c'));
+    assert.ok(expr.text.includes('times d'));
+  });
 });

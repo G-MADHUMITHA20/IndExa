@@ -60,6 +60,7 @@ globalThis.SpeechSynthesisUtterance = MockSpeechSynthesisUtterance;
 // Dynamic import of speechService
 const {
   speechService,
+  splitTextIntoSegments,
   formatQuestionForSpeech,
   formatAnswerForSpeech,
   formatInstructionsForSpeech,
@@ -221,5 +222,31 @@ describe('Accessibility & Text-to-Speech Engine (Mocked Browser Environment)', (
     assert.ok(events.some((e) => e.isSpeaking === true));
     assert.ok(events.some((e) => e.isPaused === true));
     assert.strictEqual(events[events.length - 1].isSpeaking, false);
+  });
+
+  it('10. Splits long answers into manageable segments at paragraph and sentence boundaries', () => {
+    const longAnswer =
+      'Paragraph one introduces the concept clearly.\n\nParagraph two expands on the core principle with supporting details and examples. Final sentence wraps up cleanly.';
+    const segments = splitTextIntoSegments(longAnswer, 90);
+    assert.ok(segments.length >= 2);
+    assert.ok(segments.every((s) => s.length <= 90));
+
+    let ended = false;
+    speechService.speak(longAnswer, {
+      maxSegmentLength: 90,
+      onEnd: () => {
+        ended = true;
+      },
+    });
+    assert.strictEqual(speechService.synth.utterances.length, 1);
+    assert.strictEqual(ended, false);
+
+    // Complete segments sequentially
+    while (speechService.synth.utterances.length > 0 && !ended) {
+      const current = speechService.synth.utterances[speechService.synth.utterances.length - 1];
+      if (current.onend) current.onend();
+      if (ended) break;
+    }
+    assert.strictEqual(ended, true);
   });
 });

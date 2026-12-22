@@ -1,8 +1,13 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { getAvailableExams, startOrResumeAttempt } from '../services/api';
+import {
+  getAvailableExams,
+  startOrResumeAttempt,
+  extractApiErrorMessage,
+} from '../services/api';
 import { useAccessibility } from '../context/AccessibilityContext';
+import StudentLayout from '../components/StudentLayout';
 import {
   GraduationCap,
   Clock,
@@ -40,9 +45,10 @@ export default function StudentDashboard() {
       setExams(data);
     } catch (err) {
       setError(
-        err.response?.data?.detail ||
-        err.message ||
-        'Unable to load examination schedule. Please verify connectivity.'
+        extractApiErrorMessage(
+          err,
+          'Unable to load examination schedule. Please try again shortly.'
+        )
       );
     } finally {
       setIsLoading(false);
@@ -59,10 +65,11 @@ export default function StudentDashboard() {
       const attempt = await startOrResumeAttempt(examId);
       navigate(`/student/exams/${examId}/take`, { state: { attempt } });
     } catch (err) {
-      alert(
-        err.response?.data?.detail ||
-        err.message ||
-        'Failed to enter examination session.'
+      setError(
+        extractApiErrorMessage(
+          err,
+          'Unable to enter examination session. Please try again.'
+        )
       );
       // Refresh exam listing to update statuses
       fetchExams();
@@ -131,8 +138,9 @@ export default function StudentDashboard() {
   }, [exams, searchQuery, statusFilter]);
 
   return (
-    <main id="main-content" className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8">
-      {/* Header Banner */}
+    <StudentLayout>
+      <main id="main-content" className="w-full space-y-6">
+        {/* Header Banner */}
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-slate-900 via-indigo-950/70 to-slate-900 border border-slate-800 p-8 sm:p-10 shadow-2xl mb-8">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-3">
@@ -441,12 +449,12 @@ export default function StudentDashboard() {
                     </button>
                   ) : exam.can_start ? (
                     <button
-                      onClick={() => handleStartOrResume(exam.id)}
+                      onClick={() => navigate(`/student/exams/${exam.id}/instructions`)}
                       disabled={isActing}
                       className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm shadow-lg shadow-indigo-600/20 transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 disabled:opacity-60"
-                      aria-label={`Start examination: ${exam.title}`}
+                      aria-label={`View instructions and start examination: ${exam.title}`}
                     >
-                      <span>{isActing ? 'Entering Session...' : 'Start Exam'}</span>
+                      <span>Start Exam</span>
                       <ArrowRight className="w-4 h-4" aria-hidden="true" />
                     </button>
                   ) : exam.attempt_status === 'submitted' ? (
@@ -509,6 +517,7 @@ export default function StudentDashboard() {
           )}
         </div>
       )}
-    </main>
+      </main>
+    </StudentLayout>
   );
 }

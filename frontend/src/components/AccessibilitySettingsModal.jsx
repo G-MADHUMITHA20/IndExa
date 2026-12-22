@@ -17,6 +17,8 @@ import {
 
 export default function AccessibilitySettingsModal() {
   const {
+    theme,
+    setTheme,
     fontSize,
     highContrast,
     speechEnabled,
@@ -259,6 +261,37 @@ export default function AccessibilitySettingsModal() {
         {/* TAB 1: Display & Contrast */}
         {activeTab === 'display' && (
           <div className="space-y-6" role="tabpanel">
+            {/* Color Theme */}
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-3">
+                Color Theme
+              </label>
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => setTheme('dark')}
+                  className={`p-3 rounded-xl border text-xs font-semibold transition-all ${
+                    theme === 'dark'
+                      ? 'bg-indigo-600 border-indigo-500 text-white shadow-md'
+                      : 'bg-slate-950/60 border-slate-800 text-slate-300 hover:bg-slate-800'
+                  }`}
+                >
+                  Dark Theme
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTheme('light')}
+                  className={`p-3 rounded-xl border text-xs font-semibold transition-all ${
+                    theme === 'light'
+                      ? 'bg-indigo-600 border-indigo-500 text-white shadow-md'
+                      : 'bg-slate-950/60 border-slate-800 text-slate-300 hover:bg-slate-800'
+                  }`}
+                >
+                  Light Theme
+                </button>
+              </div>
+            </div>
+
             {/* Font Size Selector */}
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-3">

@@ -8,6 +8,7 @@ import {
   LogOut,
   ShieldCheck,
   GraduationCap,
+  ClipboardCheck,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
@@ -38,6 +39,12 @@ export default function TeacherSidebar() {
       label: 'Create New Exam',
       icon: PlusCircle,
       end: true,
+    },
+    {
+      to: '/teacher/dashboard#submissions',
+      label: 'Student Submissions',
+      icon: ClipboardCheck,
+      end: false,
     },
     {
       to: '/teacher/profile',

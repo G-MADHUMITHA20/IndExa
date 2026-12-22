@@ -1,12 +1,12 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ShieldCheck, LogIn, UserPlus, LogOut, LayoutDashboard, Sliders, Keyboard } from 'lucide-react';
+import { ShieldCheck, LogIn, UserPlus, LogOut, LayoutDashboard, Sliders, Keyboard, Sun, Moon } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useAccessibility } from '../context/AccessibilityContext';
 
 export default function Navbar() {
   const { user, isAuthenticated, logout } = useAuth();
-  const { openSettings, openHelp } = useAccessibility();
+  const { openSettings, openHelp, theme, toggleTheme } = useAccessibility();
   const navigate = useNavigate();
 
   const handleLogout = () => {
@@ -46,6 +46,22 @@ export default function Navbar() {
 
         {/* Navigation / Authentication State */}
         <nav aria-label="Primary Navigation" className="flex items-center gap-2.5 sm:gap-3">
+          {/* Theme Toggle */}
+          <button
+            type="button"
+            onClick={toggleTheme}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700/60 transition-colors focus-visible:outline-2 focus-visible:outline-indigo-500"
+            aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+            title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+          >
+            {theme === 'dark' ? (
+              <Sun className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" />
+            ) : (
+              <Moon className="w-3.5 h-3.5 text-indigo-400" aria-hidden="true" />
+            )}
+            <span className="hidden xl:inline">{theme === 'dark' ? 'Light' : 'Dark'}</span>
+          </button>
+
           {/* Universal Accessibility & Hotkey Buttons */}
           <button
             type="button"

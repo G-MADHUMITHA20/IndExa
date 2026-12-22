@@ -4,6 +4,7 @@ import {
   loginUser,
   registerUser,
   getCurrentUser,
+  extractApiErrorMessage,
 } from '../services/api';
 
 const AuthContext = createContext(null);
@@ -77,10 +78,10 @@ export function AuthProvider({ children }) {
       setUser(userProfile);
       return { success: true, user: userProfile };
     } catch (err) {
-      const message =
-        err.response?.data?.detail ||
-        err.message ||
-        'Unable to sign in. Please verify your credentials.';
+      const message = extractApiErrorMessage(
+        err,
+        'Unable to sign in. Please verify your credentials or try again shortly.'
+      );
       setAuthError(message);
       return { success: false, error: message };
     }
@@ -92,10 +93,10 @@ export function AuthProvider({ children }) {
       const newUser = await registerUser({ name, email, password });
       return { success: true, user: newUser };
     } catch (err) {
-      const message =
-        err.response?.data?.detail ||
-        err.message ||
-        'Registration failed. Please try again.';
+      const message = extractApiErrorMessage(
+        err,
+        'Unable to complete registration right now. Please try again shortly.'
+      );
       setAuthError(message);
       return { success: false, error: message };
     }

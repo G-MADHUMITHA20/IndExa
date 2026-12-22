@@ -15,9 +15,13 @@ import {
   getTeacherSubmissionDetail,
   evaluateSubmissionAnswer,
   updateSubmissionReviewStatus,
+  extractApiErrorMessage,
 } from '../services/api';
 import TeacherLayout from '../components/TeacherLayout';
 import MathText from '../components/MathText';
+import useSpeechSynthesis from '../hooks/useSpeechSynthesis';
+import VoiceControls from '../components/VoiceControls';
+import { formatAnswerForSpeech } from '../services/speechService';
 
 const REVIEW_STATUS_OPTIONS = [
   { value: 'pending_review', label: 'Pending Review' },
@@ -27,6 +31,17 @@ const REVIEW_STATUS_OPTIONS = [
 
 export default function TeacherSubmissionReviewPage() {
   const { attemptId } = useParams();
+  const {
+    isSpeaking,
+    isPaused,
+    supported: speechSupported,
+    speechEnabled,
+    speak,
+    pause,
+    resume,
+    stop,
+  } = useSpeechSynthesis({ stopOnUnmount: true });
+  const [readingQuestionId, setReadingQuestionId] = useState(null);
 
   const [submission, setSubmission] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -54,7 +69,7 @@ export default function TeacherSubmissionReviewPage() {
       });
       setEvalInputs(initialInputs);
     } catch (err) {
-      setError(err.response?.data?.detail || err.message || 'Unable to load student submission.');
+      setError(extractApiErrorMessage(err, 'Unable to load student submission. Please try again.'));
     } finally {
       setLoading(false);
     }
@@ -136,7 +151,7 @@ export default function TeacherSubmissionReviewPage() {
         ...prev,
         [qId]: {
           type: 'error',
-          text: err.response?.data?.detail || err.message || 'Failed to save evaluation.',
+          text: extractApiErrorMessage(err, 'Unable to save evaluation. Please try again.'),
         },
       }));
     } finally {
@@ -152,7 +167,9 @@ export default function TeacherSubmissionReviewPage() {
       setSubmission((prev) => (prev ? { ...prev, review_status: updated.review_status } : prev));
       setStatusMessage('Review status updated.');
     } catch (err) {
-      setStatusMessage(err.response?.data?.detail || err.message || 'Failed to update review status.');
+      setStatusMessage(
+        extractApiErrorMessage(err, 'Unable to update review status. Please try again.')
+      );
     } finally {
       setUpdatingStatus(false);
     }
@@ -364,6 +381,33 @@ export default function TeacherSubmissionReviewPage() {
                     <p className="text-sm text-slate-100 whitespace-pre-wrap leading-relaxed">
                       {q.is_confirmed && q.confirmed_response ? q.confirmed_response : q.draft_response}
                     </p>
+                  )}
+                  {hasAnswer && speechSupported && speechEnabled && (
+                    <div className="pt-2">
+                      <VoiceControls
+                        isSpeaking={isSpeaking && readingQuestionId === q.question_id}
+                        isPaused={isPaused && readingQuestionId === q.question_id}
+                        speechSupported={speechSupported}
+                        readLabel="Listen to Response"
+                        onReadAloud={() => {
+                          const rawResp =
+                            q.is_confirmed && q.confirmed_response
+                              ? q.confirmed_response
+                              : q.draft_response;
+                          setReadingQuestionId(q.question_id);
+                          speak(formatAnswerForSpeech(rawResp, q.question_type), {
+                            onEnd: () => setReadingQuestionId(null),
+                            onError: () => setReadingQuestionId(null),
+                          });
+                        }}
+                        onPause={pause}
+                        onResume={resume}
+                        onStop={() => {
+                          stop();
+                          setReadingQuestionId(null);
+                        }}
+                      />
+                    </div>
                   )}
                 </div>
 

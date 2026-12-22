@@ -45,7 +45,18 @@ import {
   Sliders,
   Keyboard,
   Info,
+  Flag,
+  Sun,
+  Moon,
 } from 'lucide-react';
+
+function getFriendlyErrorMessage(err, fallback) {
+  const detail = err?.response?.data?.detail;
+  if (typeof detail === 'string' && detail.trim()) {
+    return detail.trim();
+  }
+  return fallback;
+}
 
 export default function ExamTakePage() {
   const { examId } = useParams();
@@ -53,6 +64,8 @@ export default function ExamTakePage() {
 
   // Accessibility Context Hooks
   const {
+    theme,
+    toggleTheme,
     speechEnabled,
     speechRate,
     speechVolume,
@@ -73,6 +86,7 @@ export default function ExamTakePage() {
   const [isReadingAnswer, setIsReadingAnswer] = useState(false);
   const [isConfirming, setIsConfirming] = useState(false);
   const [confirmError, setConfirmError] = useState('');
+  const [flaggedQuestions, setFlaggedQuestions] = useState({}); // { [question_id]: boolean }
   const [isLoading, setIsLoading] = useState(true);
   const [initError, setInitError] = useState(null);
 
@@ -272,6 +286,18 @@ export default function ExamTakePage() {
         }
         setAnswers(existingAnswers);
         setAnswerMeta(existingMeta);
+
+        // Restore any session-flagged questions for this attempt
+        if (typeof sessionStorage !== 'undefined' && activeAttempt?.id) {
+          try {
+            const rawFlags = sessionStorage.getItem(`indexa_flags_${activeAttempt.id}`);
+            if (rawFlags) {
+              setFlaggedQuestions(JSON.parse(rawFlags));
+            }
+          } catch {
+            // ignore storage errors
+          }
+        }
       } catch (err) {
         if (!isMounted) return;
         setInitError(
@@ -598,6 +624,13 @@ export default function ExamTakePage() {
       }));
       setIsAnswerReviewOpen(false);
       setSpeechAnnouncement('Answer confirmed.');
+      if (speechEnabled && speechService.isSupported()) {
+        speechService.speak('Your answer has been confirmed.', {
+          rate: speechRate,
+          volume: speechVolume,
+          voiceName: preferredVoice,
+        });
+      }
     } catch (err) {
       if (err.response?.status === 409) {
         try {
@@ -629,17 +662,27 @@ export default function ExamTakePage() {
         setConfirmError(conflictMsg);
         setSpeechAnnouncement(conflictMsg);
       } else {
-        const errMsg =
-          err.response?.data?.detail ||
-          err.message ||
-          'Failed to confirm answer. Your draft is preserved.';
+        const errMsg = getFriendlyErrorMessage(
+          err,
+          'Unable to confirm your answer right now. Your draft is preserved. Please try again.'
+        );
         setConfirmError(errMsg);
         setSpeechAnnouncement(errMsg);
       }
     } finally {
       setIsConfirming(false);
     }
-  }, [currentQuestion, attempt, isConfirming, submissionResult, readbackByQuestion]);
+  }, [
+    currentQuestion,
+    attempt,
+    isConfirming,
+    submissionResult,
+    readbackByQuestion,
+    speechEnabled,
+    speechRate,
+    speechVolume,
+    preferredVoice,
+  ]);
 
   const handleEditAnswerFromReview = useCallback(() => {
     speechService.stop();
@@ -1005,9 +1048,10 @@ export default function ExamTakePage() {
       setSpeechAnnouncement('Examination submitted successfully.');
     } catch (err) {
       setSubmitError(
-        err.response?.data?.detail ||
-        err.message ||
-        'Submission failed. Your answers are preserved. Please verify your connection and retry.'
+        getFriendlyErrorMessage(
+          err,
+          'Unable to complete submission right now. Your answers are preserved. Please try again.'
+        )
       );
     } finally {
       setIsSubmitting(false);
@@ -1027,6 +1071,27 @@ export default function ExamTakePage() {
     }
     return `${pad(minutes)}:${pad(seconds)}`;
   };
+
+  const toggleFlagQuestion = useCallback(
+    (questionId) => {
+      if (!questionId) return;
+      setFlaggedQuestions((prev) => {
+        const next = { ...prev, [questionId]: !prev[questionId] };
+        if (typeof sessionStorage !== 'undefined' && attempt?.id) {
+          try {
+            sessionStorage.setItem(`indexa_flags_${attempt.id}`, JSON.stringify(next));
+          } catch {
+            // ignore storage errors
+          }
+        }
+        setSpeechAnnouncement(
+          next[questionId] ? 'Question flagged for review.' : 'Removed review flag from question.'
+        );
+        return next;
+      });
+    },
+    [attempt?.id]
+  );
 
   // Compute question status counts
   const answeredCount = useMemo(() => {
@@ -1188,6 +1253,21 @@ export default function ExamTakePage() {
 
           {/* Accessibility Quick Triggers */}
           <div className="flex items-center gap-2">
+            {/* Theme Toggle */}
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500"
+              aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+              title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+            >
+              {theme === 'dark' ? (
+                <Sun className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" />
+              ) : (
+                <Moon className="w-3.5 h-3.5 text-indigo-400" aria-hidden="true" />
+              )}
+            </button>
+
             {/* Spoken Instructions Button */}
             <button
               type="button"
@@ -1407,8 +1487,28 @@ export default function ExamTakePage() {
                     )}
                   </div>
 
-                  {/* Speech Actions Group */}
+                  {/* Speech & Review Flag Actions Group */}
                   <div className="flex flex-wrap items-center gap-2">
+                    {/* Flag for Review Toggle */}
+                    <button
+                      type="button"
+                      onClick={() => toggleFlagQuestion(currentQuestion.id)}
+                      aria-pressed={Boolean(flaggedQuestions[currentQuestion.id])}
+                      aria-label={
+                        flaggedQuestions[currentQuestion.id]
+                          ? 'Remove review flag from this question'
+                          : 'Flag this question for review'
+                      }
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border font-semibold text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500 ${
+                        flaggedQuestions[currentQuestion.id]
+                          ? 'bg-amber-500/20 text-amber-200 border-amber-500/40'
+                          : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-700'
+                      }`}
+                    >
+                      <Flag className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" />
+                      <span>{flaggedQuestions[currentQuestion.id] ? 'Flagged' : 'Flag for Review'}</span>
+                    </button>
+
                     {/* Read / Repeat Question (Alt + R) */}
                     <button
                       type="button"
@@ -1684,9 +1784,9 @@ export default function ExamTakePage() {
             {/* Progress indicators */}
             <div className="space-y-2 mb-4 text-xs">
               <div className="flex justify-between text-slate-400">
-                <span>Answered:</span>
-                <span className="font-bold text-emerald-400">
-                  {answeredCount} of {questions.length}
+                <span>Answered / Unanswered:</span>
+                <span className="font-bold text-slate-200">
+                  <span className="text-emerald-400">{answeredCount}</span> / {unansweredCount} left
                 </span>
               </div>
               <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
@@ -1714,8 +1814,8 @@ export default function ExamTakePage() {
                 <span>Unanswered</span>
               </div>
               <div className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-md ring-2 ring-indigo-500 bg-slate-900" aria-hidden="true" />
-                <span>Current</span>
+                <Flag className="w-3 h-3 text-amber-400" aria-hidden="true" />
+                <span>Flagged</span>
               </div>
             </div>
 
@@ -1726,13 +1826,14 @@ export default function ExamTakePage() {
                 const isAnswered =
                   typeof answers[q.id] === 'string' && answers[q.id].trim().length > 0;
                 const isConfirmed = Boolean(answerMeta[q.id]?.is_confirmed);
+                const isFlagged = Boolean(flaggedQuestions[q.id]);
 
                 return (
                   <button
                     key={q.id}
                     type="button"
                     onClick={() => navigateToQuestion(idx)}
-                    className={`h-10 rounded-xl font-bold text-xs transition-all flex items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 ${
+                    className={`relative h-10 rounded-xl font-bold text-xs transition-all flex items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 ${
                       isCurrent
                         ? 'ring-2 ring-indigo-500 bg-indigo-600 text-white shadow-md'
                         : isConfirmed
@@ -1743,10 +1844,13 @@ export default function ExamTakePage() {
                     }`}
                     aria-label={`Jump to question ${idx + 1}${
                       isConfirmed ? ', confirmed' : isAnswered ? ', draft saved not confirmed' : ', not answered'
-                    }`}
+                    }${isFlagged ? ', flagged for review' : ''}`}
                     aria-current={isCurrent ? 'step' : undefined}
                   >
-                    {idx + 1}
+                    <span>{idx + 1}</span>
+                    {isFlagged && (
+                      <Flag className="w-2.5 h-2.5 text-amber-300 absolute top-1 right-1" aria-hidden="true" />
+                    )}
                   </button>
                 );
               })}

@@ -13,7 +13,7 @@ import {
   BookOpen,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { getExams, getTeacherSubmissions } from '../services/api';
+import { getExams, getTeacherSubmissions, extractApiErrorMessage } from '../services/api';
 import TeacherLayout from '../components/TeacherLayout';
 import StatusBadge from '../components/StatusBadge';
 
@@ -39,7 +39,7 @@ export default function TeacherDashboard() {
       const data = await getExams();
       setExams(data);
     } catch (err) {
-      setError(err.response?.data?.detail || err.message || 'Failed to load exams.');
+      setError(extractApiErrorMessage(err, 'Unable to load examinations. Please try again.'));
     } finally {
       setLoading(false);
     }
@@ -56,7 +56,9 @@ export default function TeacherDashboard() {
       const data = await getTeacherSubmissions(params);
       setSubmissions(data);
     } catch (err) {
-      setSubmissionsError(err.response?.data?.detail || err.message || 'Failed to load submissions.');
+      setSubmissionsError(
+        extractApiErrorMessage(err, 'Unable to load student submissions. Please try again.')
+      );
     } finally {
       setSubmissionsLoading(false);
     }
@@ -70,11 +72,14 @@ export default function TeacherDashboard() {
     fetchSubmissions();
   }, [fetchSubmissions]);
 
-  // Statistics calculation
+  // Statistics calculation (derived from real backend data)
   const totalExams = exams.length;
   const publishedExams = exams.filter((e) => e.status === 'published').length;
   const draftExams = exams.filter((e) => e.status === 'draft').length;
-  const closedExams = exams.filter((e) => e.status === 'closed').length;
+  const totalSubmissions = submissions.length;
+  const pendingEvaluations = submissions.filter(
+    (s) => s.review_status === 'pending_review' || s.review_status === 'in_review'
+  ).length;
 
   // Filter exams for the table
   const filteredExams = exams.filter((exam) => {
@@ -117,50 +122,61 @@ export default function TeacherDashboard() {
         </div>
 
         {/* Stats Cards Grid */}
-        <section aria-labelledby="stats-heading" className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+        <section aria-labelledby="stats-heading" className="grid grid-cols-2 lg:grid-cols-5 gap-4">
           <h2 id="stats-heading" className="sr-only">Examination Statistics</h2>
 
           {/* Total Exams */}
-          <div className="p-5 rounded-2xl bg-slate-900/70 border border-slate-800 flex items-center justify-between">
+          <div className="p-4 sm:p-5 rounded-2xl bg-slate-900/70 border border-slate-800 flex items-center justify-between">
             <div>
               <p className="text-xs font-medium text-slate-400 uppercase tracking-wider">Total Exams</p>
               <p className="text-2xl sm:text-3xl font-extrabold text-white mt-1">{totalExams}</p>
             </div>
-            <div className="w-12 h-12 rounded-xl bg-indigo-500/10 text-indigo-400 flex items-center justify-center">
-              <FileText className="w-6 h-6" aria-hidden="true" />
+            <div className="w-10 h-10 rounded-xl bg-indigo-500/10 text-indigo-400 flex items-center justify-center shrink-0">
+              <FileText className="w-5 h-5" aria-hidden="true" />
             </div>
           </div>
 
           {/* Published Exams */}
-          <div className="p-5 rounded-2xl bg-slate-900/70 border border-slate-800 flex items-center justify-between">
+          <div className="p-4 sm:p-5 rounded-2xl bg-slate-900/70 border border-slate-800 flex items-center justify-between">
             <div>
               <p className="text-xs font-medium text-slate-400 uppercase tracking-wider">Published</p>
               <p className="text-2xl sm:text-3xl font-extrabold text-emerald-400 mt-1">{publishedExams}</p>
             </div>
-            <div className="w-12 h-12 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
-              <CheckCircle2 className="w-6 h-6" aria-hidden="true" />
+            <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center shrink-0">
+              <CheckCircle2 className="w-5 h-5" aria-hidden="true" />
             </div>
           </div>
 
           {/* Draft Exams */}
-          <div className="p-5 rounded-2xl bg-slate-900/70 border border-slate-800 flex items-center justify-between">
+          <div className="p-4 sm:p-5 rounded-2xl bg-slate-900/70 border border-slate-800 flex items-center justify-between">
             <div>
               <p className="text-xs font-medium text-slate-400 uppercase tracking-wider">Drafts</p>
               <p className="text-2xl sm:text-3xl font-extrabold text-amber-400 mt-1">{draftExams}</p>
             </div>
-            <div className="w-12 h-12 rounded-xl bg-amber-500/10 text-amber-400 flex items-center justify-center">
-              <Clock className="w-6 h-6" aria-hidden="true" />
+            <div className="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-400 flex items-center justify-center shrink-0">
+              <Clock className="w-5 h-5" aria-hidden="true" />
             </div>
           </div>
 
-          {/* Closed Exams */}
-          <div className="p-5 rounded-2xl bg-slate-900/70 border border-slate-800 flex items-center justify-between">
+          {/* Total Submissions */}
+          <div className="p-4 sm:p-5 rounded-2xl bg-slate-900/70 border border-slate-800 flex items-center justify-between">
             <div>
-              <p className="text-xs font-medium text-slate-400 uppercase tracking-wider">Closed</p>
-              <p className="text-2xl sm:text-3xl font-extrabold text-slate-400 mt-1">{closedExams}</p>
+              <p className="text-xs font-medium text-slate-400 uppercase tracking-wider">Submissions</p>
+              <p className="text-2xl sm:text-3xl font-extrabold text-white mt-1">{totalSubmissions}</p>
             </div>
-            <div className="w-12 h-12 rounded-xl bg-slate-800 text-slate-400 flex items-center justify-center">
-              <Lock className="w-6 h-6" aria-hidden="true" />
+            <div className="w-10 h-10 rounded-xl bg-sky-500/10 text-sky-400 flex items-center justify-center shrink-0">
+              <BookOpen className="w-5 h-5" aria-hidden="true" />
+            </div>
+          </div>
+
+          {/* Pending Evaluations */}
+          <div className="p-4 sm:p-5 rounded-2xl bg-slate-900/70 border border-slate-800 flex items-center justify-between col-span-2 lg:col-span-1">
+            <div>
+              <p className="text-xs font-medium text-slate-400 uppercase tracking-wider">Pending Review</p>
+              <p className="text-2xl sm:text-3xl font-extrabold text-amber-400 mt-1">{pendingEvaluations}</p>
+            </div>
+            <div className="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-400 flex items-center justify-center shrink-0">
+              <Lock className="w-5 h-5" aria-hidden="true" />
             </div>
           </div>
         </section>

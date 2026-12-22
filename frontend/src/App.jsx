@@ -15,6 +15,7 @@ import ExamDetailPage from './pages/ExamDetailPage';
 import QuestionManagementPage from './pages/QuestionManagementPage';
 import TeacherProfilePage from './pages/TeacherProfilePage';
 import TeacherSubmissionReviewPage from './pages/TeacherSubmissionReviewPage';
+import ExamInstructionsPage from './pages/ExamInstructionsPage';
 import UnauthorizedPage from './pages/UnauthorizedPage';
 import ProtectedRoute from './components/ProtectedRoute';
 import { AuthProvider } from './context/AuthContext';
@@ -48,6 +49,14 @@ export default function App() {
               element={
                 <ProtectedRoute allowedRoles={['student']}>
                   <StudentDashboard />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/student/exams/:examId/instructions"
+              element={
+                <ProtectedRoute allowedRoles={['student']}>
+                  <ExamInstructionsPage />
                 </ProtectedRoute>
               }
             />

@@ -244,7 +244,11 @@ export function latexToSpokenText(expression = '') {
   s = s.replace(/_\{([^}]+)\}/g, ' sub $1 ');
   s = s.replace(/_([A-Za-z0-9]+)/g, ' sub $1 ');
 
-  // Basic arithmetic symbols
+  // Basic arithmetic symbols and parentheses
+  s = s.replace(/\(/g, ' open parenthesis ');
+  s = s.replace(/\)/g, ' close parenthesis ');
+  s = s.replace(/\*/g, ' times ');
+  s = s.replace(/\//g, ' divided by ');
   s = s.replace(/=/g, ' equals ');
   s = s.replace(/\+/g, ' plus ');
   s = s.replace(/-/g, ' minus ');

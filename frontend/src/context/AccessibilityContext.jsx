@@ -5,10 +5,19 @@ import { useAuth } from './AuthContext';
 
 const AccessibilityContext = createContext(null);
 
+const THEME_STORAGE_KEY = 'indexa_theme';
+
 export function AccessibilityProvider({ children }) {
   const { user, isAuthenticated } = useAuth();
 
   // Accessibility State (defaults)
+  const [theme, setThemeState] = useState(() => {
+    if (typeof localStorage !== 'undefined') {
+      const saved = localStorage.getItem(THEME_STORAGE_KEY);
+      if (saved === 'light' || saved === 'dark') return saved;
+    }
+    return 'light';
+  });
   const [fontSize, setFontSize] = useState('medium'); // 'small' | 'medium' | 'large' | 'extra-large'
   const [highContrast, setHighContrast] = useState(false);
   const [speechEnabled, setSpeechEnabled] = useState(true);
@@ -23,10 +32,33 @@ export function AccessibilityProvider({ children }) {
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   const [isLoadingPreferences, setIsLoadingPreferences] = useState(false);
 
-  // Apply DOM classes whenever font size or high contrast changes
+  const setTheme = useCallback((nextTheme) => {
+    const valid = nextTheme === 'light' ? 'light' : 'dark';
+    setThemeState(valid);
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(THEME_STORAGE_KEY, valid);
+    }
+  }, []);
+
+  const toggleTheme = useCallback(() => {
+    setThemeState((prev) => {
+      const next = prev === 'dark' ? 'light' : 'dark';
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(THEME_STORAGE_KEY, next);
+      }
+      return next;
+    });
+  }, []);
+
+  // Apply DOM classes whenever theme, font size, or high contrast changes
   useEffect(() => {
     const body = document.body;
     if (!body) return;
+
+    // Theme classes
+    body.classList.remove('theme-light', 'theme-dark');
+    body.classList.add(`theme-${theme}`);
+    document.documentElement.setAttribute('data-theme', theme);
 
     // Font size classes
     body.classList.remove('font-size-small', 'font-size-medium', 'font-size-large', 'font-size-extra-large');
@@ -38,7 +70,7 @@ export function AccessibilityProvider({ children }) {
     } else {
       body.classList.remove('high-contrast');
     }
-  }, [fontSize, highContrast]);
+  }, [theme, fontSize, highContrast]);
 
   // Load preferences from backend when authenticated student logs in
   useEffect(() => {
@@ -119,6 +151,9 @@ export function AccessibilityProvider({ children }) {
   const closeHelp = useCallback(() => setIsHelpOpen(false), []);
 
   const value = {
+    theme,
+    setTheme,
+    toggleTheme,
     fontSize,
     setFontSize,
     highContrast,
